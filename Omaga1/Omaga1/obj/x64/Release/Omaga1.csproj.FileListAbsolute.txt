@@ -1,0 +1,10 @@
+C:\Users\xiang\source\repos\Omaga1\Omaga1\bin\x64\Release\Omaga1.dll
+C:\Users\xiang\source\repos\Omaga1\Omaga1\bin\x64\Release\Omaga1.pdb
+C:\Users\xiang\source\repos\Omaga1\Omaga1\bin\x64\Release\YamlDotNet.dll
+C:\Users\xiang\source\repos\Omaga1\Omaga1\bin\x64\Release\YamlDotNet.xml
+C:\Users\xiang\source\repos\Omaga1\Omaga1\obj\x64\Release\Omaga1.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\Omaga1\Omaga1\obj\x64\Release\Omaga1.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\Omaga1\Omaga1\obj\x64\Release\Omaga1.csproj.Up2Date
+C:\Users\xiang\source\repos\Omaga1\Omaga1\obj\x64\Release\Omaga1.dll
+C:\Users\xiang\source\repos\Omaga1\Omaga1\obj\x64\Release\Omaga1.pdb
+C:\Users\xiang\source\repos\Omaga1\Omaga1\bin\x64\Release\evidence.txt

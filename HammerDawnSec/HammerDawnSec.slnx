@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="HammerDawnSec.csproj" Id="14627739-e4dd-47e5-8a3d-67243b234f9c">
+    <Platform Project="x64" />
+  </Project>
+</Solution>

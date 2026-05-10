@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>Northwood.LabAPI</id>
+    <version>1.1.5</version>
+    <authors>Northwood Studios</authors>
+    <license type="file">LICENSE</license>
+    <licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl>
+    <readme>README.md</readme>
+    <projectUrl>https://www.nuget.org/packages/Northwood.LabAPI/</projectUrl>
+    <description>The LabAPI project is SCP: Secret Laboratory's official server-side plugin loader and framework.</description>
+    <copyright>© 2026 Northwood Studios</copyright>
+    <tags>SCPSL, API, Framework, Plugin, SL, Development</tags>
+    <repository type="git" url="https://github.com/northwood-studios/LabAPI/" commit="dd865f3ca2ef5325563b0acfc7fb0649734d5b45" />
+    <dependencies>
+      <group targetFramework=".NETFramework4.8">
+        <dependency id="YamlDotNet" version="11.0.1" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+  </metadata>
+</package>

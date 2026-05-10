@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "ks66XG+2V1g=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\xiang\\source\\repos\\LevelPlugin\\LevelPlugin\\LevelPlugin.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\xiang\\source\\repos\\LevelPlugin\\.dotnet\\.nuget\\packages\\northwood.labapi\\1.1.5\\northwood.labapi.1.1.5.nupkg.sha512",
+    "C:\\Users\\xiang\\source\\repos\\LevelPlugin\\.dotnet\\.nuget\\packages\\yamldotnet\\11.0.1\\yamldotnet.11.0.1.nupkg.sha512"
+  ],
+  "logs": []
+}

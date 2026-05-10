@@ -1,0 +1,96 @@
+[KeycardBypass] =========================================
+[KeycardBypass] KeycardBypass 插件开始加载...
+[KeycardBypass] 版本: 1.0.0
+[KeycardBypass] =========================================
+[KeycardBypass] 配置目录: C:\Users\Administrator\AppData\Roaming\SCP Secret Laboratory\LabAPI\configs
+[KeycardBypass] 扫描配置目录: C:\Users\Administrator\AppData\Roaming\SCP Secret Laboratory\LabAPI\configs
+[KeycardBypass] 找到 3 个端口配置目录
+[KeycardBypass] 发现的端口目录:
+[KeycardBypass]   • 7777 (有效端口)
+[KeycardBypass]   • 8888 (有效端口)
+[KeycardBypass]   • test (非端口目录)
+[KeycardBypass] 处理端口 7777:
+[KeycardBypass]   目录路径: C:\...\configs\7777
+[KeycardBypass]   插件目录: C:\...\configs\7777\Keycardbypass
+[KeycardBypass]   目录状态: 已存在
+[KeycardBypass]   配置文件: C:\...\configs\7777\Keycardbypass\config.yml
+[KeycardBypass]   开始加载配置文件...
+[KeycardBypass] 端口 7777: 配置文件读取成功
+[KeycardBypass] 端口 7777: 配置文件路径: C:\...\configs\7777\Keycardbypass\config.yml
+[KeycardBypass] 端口 7777: 文件大小: 512 字节
+[KeycardBypass] 端口 7777: 最后修改时间: 2026-04-02 11:30:45
+[KeycardBypass]   端口 7777 处理完成
+[KeycardBypass]   ──────────────────────────
+[KeycardBypass] 处理端口 8888:
+[KeycardBypass]   目录路径: C:\...\configs\8888
+[KeycardBypass]   插件目录: C:\...\configs\8888\Keycardbypass
+[KeycardBypass]   目录状态: 新创建
+[KeycardBypass]   配置文件: C:\...\configs\8888\Keycardbypass\config.yml
+[KeycardBypass]   开始加载配置文件...
+[KeycardBypass] 端口 8888: 创建默认配置文件
+[KeycardBypass] 端口 8888: 配置文件路径: C:\...\configs\8888\Keycardbypass\config.yml
+[KeycardBypass] 端口 8888: 文件大小: 480 字节
+[KeycardBypass] 端口 8888: 默认配置摘要:
+[KeycardBypass]    • 插件启用: 是
+[KeycardBypass]    • 背包钥匙卡开门: 是
+[KeycardBypass]   端口 8888 处理完成
+[KeycardBypass]   ──────────────────────────
+[KeycardBypass] 跳过非端口目录: test
+[KeycardBypass] 端口处理统计:
+[KeycardBypass]   • 总目录数: 3
+[KeycardBypass]   • 处理端口数: 2
+[KeycardBypass]   • 跳过目录数: 1
+[KeycardBypass] =========================================
+[KeycardBypass] 配置文件加载完成！
+[KeycardBypass] 成功加载 2 个端口的配置文件:
+[KeycardBypass] ┌─ 端口: 7777
+[KeycardBypass] │  配置文件: C:\...\configs\7777\Keycardbypass\config.yml
+[KeycardBypass] │  状态: ✓ 加载成功
+[KeycardBypass] │  插件启用: ✓ 已启用
+[KeycardBypass] └────────────────────────────────────
+[KeycardBypass] ┌─ 端口: 8888
+[KeycardBypass] │  配置文件: C:\...\configs\8888\Keycardbypass\config.yml
+[KeycardBypass] │  状态: ✓ 加载成功
+[KeycardBypass] │  插件启用: ✓ 已启用
+[KeycardBypass] └────────────────────────────────────
+[KeycardBypass] =========================================
+[KeycardBypass] 加载统计:
+[KeycardBypass]   • 总端口数: 2
+[KeycardBypass]   • 已启用端口: 2
+[KeycardBypass]   • 已禁用端口: 0
+[KeycardBypass] =========================================
+[KeycardBypass] 详细配置信息:
+[KeycardBypass] ┌─ 端口 7777 配置详情:
+[KeycardBypass] │  • 插件总开关: ✓ 启用
+[KeycardBypass] │  • 背包钥匙卡开门: ✓ 启用
+[KeycardBypass] │  • 检查点门Bypass: ✗ 禁用
+[KeycardBypass] │  • 重型门Bypass: ✗ 禁用
+[KeycardBypass] │  • 撤离区门Bypass: ✗ 禁用
+[KeycardBypass] │  • 成功提示: ✓ 启用
+[KeycardBypass] │  • 失败提示: ✗ 禁用
+[KeycardBypass] │  • 调试模式: ✗ 禁用
+[KeycardBypass] │  • SCP可使用: ✗ 禁用
+[KeycardBypass] │  • 对管理员隐藏提示: ✓ 启用
+[KeycardBypass] │  • 成功提示消息: "背包钥匙卡已验证，门已解锁！"
+[KeycardBypass] │  • 无钥匙卡提示: "你没有对应权限的钥匙卡。"
+[KeycardBypass] └────────────────────────────────────
+[KeycardBypass] ┌─ 端口 8888 配置详情:
+[KeycardBypass] │  • 插件总开关: ✓ 启用
+[KeycardBypass] │  • 背包钥匙卡开门: ✓ 启用
+[KeycardBypass] │  • 检查点门Bypass: ✗ 禁用
+[KeycardBypass] │  • 重型门Bypass: ✗ 禁用
+[KeycardBypass] │  • 撤离区门Bypass: ✗ 禁用
+[KeycardBypass] │  • 成功提示: ✓ 启用
+[KeycardBypass] │  • 失败提示: ✗ 禁用
+[KeycardBypass] │  • 调试模式: ✗ 禁用
+[KeycardBypass] │  • SCP可使用: ✗ 禁用
+[KeycardBypass] │  • 对管理员隐藏提示: ✓ 启用
+[KeycardBypass] │  • 成功提示消息: "背包钥匙卡已验证，门已解锁！"
+[KeycardBypass] │  • 无钥匙卡提示: "你没有对应权限的钥匙卡。"
+[KeycardBypass] └────────────────────────────────────
+[KeycardBypass] =========================================
+[KeycardBypass] ✓ 插件加载成功！
+[KeycardBypass]   版本: 1.0.0
+[KeycardBypass]   作者: YourName
+[KeycardBypass]   描述: 允许玩家使用背包中的钥匙卡权限来打开对应的门禁。
+[KeycardBypass] =========================================

@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\obj\Debug\WarnPlugin.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\obj\Debug\WarnPlugin.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\bin\Debug\WarnPlugin.dll
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\bin\Debug\WarnPlugin.pdb
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\bin\Debug\YamlDotNet.dll
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\bin\Debug\YamlDotNet.xml
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\obj\Debug\WarnPlugin.csproj.Up2Date
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\obj\Debug\WarnPlugin.dll
+C:\Users\xiang\source\repos\WarnPlugin\WarnPlugin\obj\Debug\WarnPlugin.pdb

@@ -1,0 +1,13 @@
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\obj\Debug\FinalEmergencyEscapePlugin.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\obj\Debug\FinalEmergencyEscapePlugin.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\FinalEmergencyEscapePlugin.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\FinalEmergencyEscapePlugin.pdb
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\AudioPlayerApi.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\YamlDotNet.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\SharpCompress.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\NVorbis.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\System.ValueTuple.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\bin\Debug\YamlDotNet.xml
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\obj\Debug\FinalEme.159E1361.Up2Date
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\obj\Debug\FinalEmergencyEscapePlugin.dll
+C:\Users\xiang\source\repos\FinalEmergencyEscapePlugin\FinalEmergencyEscapePlugin\obj\Debug\FinalEmergencyEscapePlugin.pdb

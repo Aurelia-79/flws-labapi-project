@@ -1,0 +1,12 @@
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\Keycardbypass.dll
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\Keycardbypass.pdb
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\Assembly-CSharp.dll
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\LabApi.dll
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\YamlDotNet.dll
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\LabApi.xml
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\bin\Debug\YamlDotNet.xml
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\obj\Debug\Keycardbypass.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\obj\Debug\Keycardbypass.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\obj\Debug\Keycardb.40D0646D.Up2Date
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\obj\Debug\Keycardbypass.dll
+C:\Users\xiang\source\repos\Keycardbypass\Keycardbypass\obj\Debug\Keycardbypass.pdb

@@ -1,0 +1,4 @@
+C:\Users\xiang\source\repos\Fakesquat\Fakesquat\obj\Debug\net8.0\inspect_fpc.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\xiang\source\repos\Fakesquat\Fakesquat\obj\Debug\net8.0\inspect_fpc.AssemblyInfoInputs.cache
+C:\Users\xiang\source\repos\Fakesquat\Fakesquat\obj\Debug\net8.0\inspect_fpc.AssemblyInfo.cs
+C:\Users\xiang\source\repos\Fakesquat\Fakesquat\obj\Debug\net8.0\inspect_fpc.csproj.CoreCompileInputs.cache

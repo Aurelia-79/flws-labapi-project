@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\scp008\scp008\obj\Release\scp008.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\scp008\scp008\obj\Release\scp008.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\scp008\scp008\bin\Release\SCP008Plugin.dll
+C:\Users\xiang\source\repos\scp008\scp008\bin\Release\SCP008Plugin.pdb
+C:\Users\xiang\source\repos\scp008\scp008\bin\Release\YamlDotNet.dll
+C:\Users\xiang\source\repos\scp008\scp008\bin\Release\YamlDotNet.xml
+C:\Users\xiang\source\repos\scp008\scp008\obj\Release\scp008.csproj.Up2Date
+C:\Users\xiang\source\repos\scp008\scp008\obj\Release\SCP008Plugin.dll
+C:\Users\xiang\source\repos\scp008\scp008\obj\Release\SCP008Plugin.pdb
