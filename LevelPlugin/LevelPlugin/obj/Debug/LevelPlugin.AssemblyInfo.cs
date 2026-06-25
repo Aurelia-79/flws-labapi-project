@@ -14,11 +14,11 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyDescriptionAttribute(("Player HUD and progression plugin for SCP: Secret Laboratory using LabAPI and Hin" +
     "tServiceMeow."))]
-[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.10.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.10")]
+[assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.14.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.14+910ece448d02b7f54da0653ce18c85052737ef77")]
 [assembly: System.Reflection.AssemblyProductAttribute("SeeNoEvilLevelPlugin")]
 [assembly: System.Reflection.AssemblyTitleAttribute("SeeNoEvilLevelPlugin")]
-[assembly: System.Reflection.AssemblyVersionAttribute("1.0.10.0")]
+[assembly: System.Reflection.AssemblyVersionAttribute("1.0.14.0")]
 
 // 由 MSBuild WriteCodeFragment 类生成。
 

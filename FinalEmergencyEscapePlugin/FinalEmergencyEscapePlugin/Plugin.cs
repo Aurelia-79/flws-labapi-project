@@ -27,7 +27,7 @@ namespace FinalEmergencyEscapePlugin
 
         public override string Author { get; } = "OpenAI";
 
-        public override Version Version { get; } = new Version(1, 3, 0);
+        public override Version Version { get; } = new Version(1, 4, 0);
 
         public override Version RequiredApiVersion { get; } = new Version(LabApiProperties.CompiledVersion);
 
@@ -92,6 +92,52 @@ namespace FinalEmergencyEscapePlugin
             return _controller.TryToggleSpectatorFilmmaker(player, out message);
         }
 
+        public bool TryProcessCustomEmergencyEscape(Player player, Bounds escapeZone, out string message)
+        {
+            if (_controller == null)
+            {
+                message = "Emergency escape controller is not initialized.";
+                return false;
+            }
+
+            if (!_controller.IsEmergencyEscapeActive)
+            {
+                message = "Emergency escape is not active.";
+                return false;
+            }
+
+            if (_controller.TryProcessCustomEscape(player, escapeZone))
+            {
+                message = "Custom emergency escape processed.";
+                return true;
+            }
+
+            message = "Custom emergency escape was blocked by an event or invalid player state.";
+            return false;
+        }
+
+        /// <summary>
+        /// 注册一个自定义撤离区，返回注册 ID。
+        /// </summary>
+        public string RegisterCustomEvacuationZone(string id, Bounds zone, Func<Player, bool> playerFilter, float requiredStandSeconds, string countdownText)
+        {
+            if (_controller == null)
+            {
+                return "error:controller_not_initialized";
+            }
+
+            return _controller.RegisterCustomEvacuationZone(id, zone, playerFilter, requiredStandSeconds, countdownText);
+        }
+
+        /// <summary>
+        /// 取消注册自定义撤离区。
+        /// </summary>
+        public void UnregisterCustomEvacuationZone(string id)
+        {
+            if (_controller == null) return;
+            _controller.UnregisterCustomEvacuationZone(id);
+        }
+
         public override void LoadConfigs()
         {
             base.LoadConfigs();
@@ -140,7 +186,7 @@ namespace FinalEmergencyEscapePlugin
                 _controller.BeginRoundMonitoring();
             }
 
-            LabLogger.Info("Emergency escape plugin enabled.");
+            LabLogger.Info("Emergency escape plugin v1.4.0 enabled.");
         }
 
         public override void Disable()

@@ -209,6 +209,15 @@ namespace WarnPlugin
             string nickname = onlinePlayer != null ? onlinePlayer.Nickname : string.Empty;
             store.AddWarning(userId, nickname, reason, issuedBy);
             SaveStore();
+
+            if (onlinePlayer != null)
+            {
+                string issuerName = ResolveIssuerDisplayName(issuedBy);
+                string safeReason = string.IsNullOrWhiteSpace(reason) ? "未提供" : reason.Trim();
+                TextChatBridge.SendToPlayer(
+                    onlinePlayer,
+                    $"你收到了警告 by {issuerName} ，理由: {safeReason}");
+            }
         }
 
         public int RemoveWarnings(string userId, int amount)
@@ -225,6 +234,7 @@ namespace WarnPlugin
             int remaining = store.AddLowCred(userId, onlinePlayer != null ? onlinePlayer.Nickname : string.Empty, amount);
             SaveStore();
             ApplyPostLowCredChange(onlinePlayer);
+            NotifyLowCredChanged(onlinePlayer, remaining);
             return remaining;
         }
 
@@ -234,6 +244,7 @@ namespace WarnPlugin
             int remaining = store.SetLowCred(userId, onlinePlayer != null ? onlinePlayer.Nickname : string.Empty, amount);
             SaveStore();
             ApplyPostLowCredChange(onlinePlayer);
+            NotifyLowCredChanged(onlinePlayer, remaining);
             return remaining;
         }
 
@@ -819,6 +830,31 @@ namespace WarnPlugin
         private static string GetTrackedUserId(Player player)
         {
             return player == null ? string.Empty : PlayerDisciplineStore.NormalizeUserId(player.UserId);
+        }
+
+        private static string ResolveIssuerDisplayName(string issuedBy)
+        {
+            if (string.IsNullOrWhiteSpace(issuedBy) || string.Equals(issuedBy, "SERVER", StringComparison.OrdinalIgnoreCase))
+            {
+                return "SERVER";
+            }
+
+            Player issuer = Player.Get(issuedBy);
+            return issuer != null && !string.IsNullOrWhiteSpace(issuer.Nickname)
+                ? issuer.Nickname
+                : issuedBy;
+        }
+
+        private static void NotifyLowCredChanged(Player player, int remaining)
+        {
+            if (player == null || remaining <= 0)
+            {
+                return;
+            }
+
+            TextChatBridge.SendToPlayer(
+                player,
+                $"你收到了{remaining}个低信誉处罚，你需要逃离设施来撤销处罚");
         }
     }
 }

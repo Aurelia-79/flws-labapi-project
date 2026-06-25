@@ -26,8 +26,8 @@ namespace SeeNoEvilLevelPlugin.Services
         private readonly SeeNoEvilLevelPluginConfig config;
         private readonly Dictionary<string, Hint> bottomHints = new Dictionary<string, Hint>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Hint> roundEndHints = new Dictionary<string, Hint>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> bottomHudCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> hiddenHudPlayers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
         public UiService(Plugin plugin, PlayerStatsService playerStatsService, SeeNoEvilLevelPluginConfig config)
         {
             this.plugin = plugin;
@@ -196,6 +196,7 @@ namespace SeeNoEvilLevelPlugin.Services
 
             bottomHints.Clear();
             roundEndHints.Clear();
+            bottomHudCache.Clear();
             hiddenHudPlayers.Clear();
         }
 
@@ -216,8 +217,10 @@ namespace SeeNoEvilLevelPlugin.Services
                 SyncSpeed = HintSyncSpeed.Fast,
                 AutoText = ev =>
                 {
+                    string text = BuildBottomHudText(player);
+                    bottomHudCache[player.UserId] = text;
                     ev.NextUpdateDelay = TimeSpan.FromSeconds(config.HudRefreshIntervalSeconds);
-                    return BuildBottomHudText(player);
+                    return text;
                 },
             };
         }
@@ -250,7 +253,9 @@ namespace SeeNoEvilLevelPlugin.Services
             builder.Append(ApplyStyleOverrides(RenderTemplate(config.HudText.StatsLineTemplate, config.HudText.StatsLineColor, values)));
             builder.AppendLine();
             builder.Append(ApplyStyleOverrides(RenderTemplate(config.HudText.RoundStatsLineTemplate, config.HudText.RoundStatsLineColor, values)));
-            return builder.ToString();
+            string text = builder.ToString();
+            bottomHudCache[player.UserId] = text;
+            return text;
         }
 
         private static bool IsTrackablePlayer(Player? player)
@@ -332,6 +337,13 @@ namespace SeeNoEvilLevelPlugin.Services
         private static string ColorOnlyText(string text, string color)
         {
             return string.Format(CultureInfo.InvariantCulture, "<color={0}>{1}</color>", color, text);
+        }
+
+        private string GetCachedBottomHudText(Player player)
+        {
+            return bottomHudCache.TryGetValue(player.UserId, out string cachedText)
+                ? cachedText
+                : BuildBottomHudText(player);
         }
     }
 }

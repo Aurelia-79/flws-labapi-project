@@ -1,37 +1,55 @@
-﻿using CommandSystem;
-using Exiled.API.Features.Items;
 using System;
 using System.Linq;
-using Exiled.API.Features;
+using CommandSystem;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Model;
 
 namespace TextChatMeow.Commands
 {
     [CommandHandler(typeof(ClientCommandHandler))]
-    public class RadioChat : ICommand
+    public sealed class RadioChat : ICommand
     {
         public string Command => "RadioChat";
 
-        public string[] Aliases => new[] { "rc" };
+        public string[] Aliases => new[] { "r" };
 
-        public string Description => Plugin.Instance.Translation.RadioChatDescription;
+        public string Description => Plugin.Instance != null
+            ? Plugin.Instance.Translation.RadioChatDescription
+            : "Send a chat message through radio";
 
         public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
         {
-            var player = Player.Get(sender);
+            Player player = sender != null ? Player.Get(sender) : null;
+            DebugLogger.Info("RadioChat Execute called. Sender=" + DescribePlayer(player) + ", ArgsCount=" + arguments.Count + ".");
 
             if (!CheckPermission(player, out response))
+            {
+                DebugLogger.Info("RadioChat permission denied. Sender=" + DescribePlayer(player) + ", Response='" + response + "'.");
                 return false;
+            }
 
-            var message = string.Join(" ", arguments.ToArray());
+            string message = string.Join(" ", arguments);
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                response = "Message cannot be empty.";
+                DebugLogger.Info("RadioChat rejected empty message. Sender=" + DescribePlayer(player) + ".");
+                return false;
+            }
+
             SendMessage(message, player);
-
             response = Plugin.Instance.Translation.ResponseWhenSend.Replace("{Message}", message);
+            DebugLogger.Info("RadioChat accepted. Sender=" + DescribePlayer(player) + ", Message='" + message + "'.");
             return true;
         }
 
         public bool CheckPermission(Player player, out string response)
         {
+            if (player == null)
+            {
+                response = "This command can only be used by an in-game player.";
+                return false;
+            }
+
             if (!Plugin.Instance.Config.AllowRadioChat)
             {
                 response = Plugin.Instance.Translation.DisabledChatChannel;
@@ -44,38 +62,51 @@ namespace TextChatMeow.Commands
                 return false;
             }
 
-            if (!player.HasItem(ItemType.Radio))
+            RadioItem radio = player.Items.OfType<RadioItem>().FirstOrDefault();
+            if (radio == null)
             {
                 response = Plugin.Instance.Translation.NoRadio;
+                DebugLogger.Info("RadioChat denied because sender has no radio. Sender=" + DescribePlayer(player) + ".");
                 return false;
             }
 
-            //If all radio is disabled, return false
-            if (!player.Items.Where(x => x.Type == ItemType.Radio).Any(x => ((Radio)x).IsEnabled))
+            if (radio.BatteryPercent <= 0f)
             {
                 response = Plugin.Instance.Translation.RadioDied;
+                DebugLogger.Info("RadioChat denied because radio battery is empty. Sender=" + DescribePlayer(player) + ".");
                 return false;
             }
 
-            //If all radio is out of battery, return false
-            if (!player.Items.Where(x => x.Type == ItemType.Radio).Any(x => ((Radio)x).BatteryLevel > 0))
-            {
-                response = Plugin.Instance.Translation.RadioDied;
-                return false;
-            }
-
+            DebugLogger.Info("RadioChat permission granted. Sender=" + DescribePlayer(player) + ", Battery=" + radio.BatteryPercent + ".");
             response = string.Empty;
             return true;
         }
 
         public void SendMessage(string str, Player player)
         {
-            ((Radio)player.Items.First(x => x.Type == ItemType.Radio)).BatteryLevel--;
+            if (player == null)
+            {
+                return;
+            }
 
-            str = CommandUtilities.ClearTags(str);
-            var message = new RadioChatMessage(str, player);
+            string text = CommandUtilities.ClearTags(str);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
 
-            MessagesList.AddMessage(message);
+            MessagesList.AddMessage(new RadioChatMessage(text, player));
+            DebugLogger.Info("RadioChat message queued. Sender=" + DescribePlayer(player) + ", SanitizedText='" + text + "'.");
+        }
+
+        private static string DescribePlayer(Player player)
+        {
+            if (player == null)
+            {
+                return "null";
+            }
+
+            return player.Nickname + " [" + player.PlayerId + ", " + player.Role + ", " + player.Team + "]";
         }
     }
 }

@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\obj\x64\Release\NineTailFox.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\obj\x64\Release\NineTailFox.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\bin\x64\Release\NineTailFox.dll
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\bin\x64\Release\NineTailFox.pdb
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\bin\x64\Release\YamlDotNet.dll
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\bin\x64\Release\YamlDotNet.xml
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\obj\x64\Release\NineTail.FA712354.Up2Date
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\obj\x64\Release\NineTailFox.dll
+C:\Users\xiang\source\repos\NineTailFox\NineTailFox\obj\x64\Release\NineTailFox.pdb

@@ -20,7 +20,7 @@ namespace Omaga1.Commands
 
         public string Description
         {
-            get { return "管理员强制刷新落锤、律法左手或证据。"; }
+            get { return "管理员强制刷新律法左手或证据。"; }
         }
 
         public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
@@ -33,7 +33,7 @@ namespace Omaga1.Commands
 
             if (arguments.Count < 1)
             {
-                response = "用法：llh_force o4 <玩家>，llh_force suspect|hammer|law|evidence，或 llh_force hammer|law commander|sergeant|private [玩家]";
+                response = "用法：llh_force o4 <玩家>，llh_force suspect|law|evidence";
                 return false;
             }
 

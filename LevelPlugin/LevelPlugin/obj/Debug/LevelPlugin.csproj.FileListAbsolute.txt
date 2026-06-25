@@ -10,3 +10,14 @@ C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\obj\Debug\LevelPlugin.csproj
 C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\obj\Debug\LevelPlu.35CBD02D.Up2Date
 C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\obj\Debug\SeeNoEvilLevelPlugin.dll
 C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\obj\Debug\SeeNoEvilLevelPlugin.pdb
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.PhysicsModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.AnimationModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.UI.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.UIModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.TextRenderingModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.InputLegacyModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.IMGUIModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\netstandard.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.SharedInternalsModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.TextCoreFontEngineModule.dll
+C:\Users\xiang\source\repos\LevelPlugin\LevelPlugin\bin\Debug\UnityEngine.TextCoreTextEngineModule.dll

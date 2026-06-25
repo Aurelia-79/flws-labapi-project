@@ -10,34 +10,6 @@ namespace Omaga1
         [Description("Minimum ready players required for automatic gameplay and client commands. Set to 6 to mean more than 5 players. RemoteAdmin force commands ignore this limit.")]
         public int MinimumPlayersForAutomaticFeatures { get; set; } = 6;
 
-        [Description("Delay in seconds between the O4 commander console call and the Hammer Down MTF wave.")]
-        public float HammerCallDelaySeconds { get; set; } = 20f;
-
-        [Description("Cooldown in seconds for Hammer Down sergeant radio skill.")]
-        public float HammerSergeantSkillCooldownSeconds { get; set; } = 30f;
-
-        [Description("Radius in meters for Hammer Down sergeant radio skill.")]
-        public float HammerSergeantSkillRadius { get; set; } = 3f;
-
-        [Description("Blindness duration in seconds for Hammer Down sergeant radio skill.")]
-        public float HammerSergeantBlindDurationSeconds { get; set; } = 3f;
-
-        [Description("Hammer Down soldier max health.")]
-        public float HammerSoldierMaxHealth { get; set; } = 110f;
-
-        [Description("AHP granted to the Hammer Down commander when dropping a radio. This AHP process does not decay.")]
-        public float HammerCommanderArtificialHealth { get; set; } = 100f;
-
-        [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
-        [Description("Ogg file played globally when Hammer Down enters. Leave empty to disable. AudioPlayerApi must be installed on the server.")]
-        public string HammerEntryMusicPath { get; set; } = "hammer_down.ogg";
-
-        [Description("AudioPlayerApi clip alias used for Hammer Down entry music.")]
-        public string HammerEntryMusicAlias { get; set; } = "law_left_hand_hammer_entry";
-
-        [Description("Global music volume for Hammer Down entry music.")]
-        public float HammerEntryMusicVolume { get; set; } = 1f;
-
         [YamlMember(ScalarStyle = ScalarStyle.SingleQuoted)]
         [Description("Ogg file played globally when Law Left Hand enters. Leave empty to disable. AudioPlayerApi must be installed on the server.")]
         public string LawLeftHandEntryMusicPath { get; set; } = "law_left_hand.ogg";
@@ -121,15 +93,6 @@ namespace Omaga1
         [Description("Persistent HSM text for the suspect scientist.")]
         public string SuspectHintText { get; set; } = "你是嫌疑科研\n任务：寻找证据并提交，完成后呼叫律法左手。";
 
-        [Description("Persistent HSM text for Hammer Down commander.")]
-        public string HammerCommanderHintText { get; set; } = "你是落锤特遣队-指挥官\n技能：丢弃对讲机获得电炮和100AHP。";
-
-        [Description("Persistent HSM text for Hammer Down sergeant.")]
-        public string HammerSergeantHintText { get; set; } = "你是落锤特遣队-中士\n技能：丢弃对讲机致盲周围敌对目标。";
-
-        [Description("Persistent HSM text for Hammer Down soldier.")]
-        public string HammerSoldierHintText { get; set; } = "你是落锤特遣队-士兵\n任务：保护O4指挥官。";
-
         [Description("Persistent HSM text for Law Left Hand commander.")]
         public string LawCommanderHintText { get; set; } = "你是律法左手-指挥官\n任务：检查嫌疑科研的证据并抓捕高官。";
 
@@ -144,15 +107,6 @@ namespace Omaga1
 
         [Description("Broadcast sent when Law Left Hand enters and can fight O4/Hammer Down.")]
         public string LawEngagementBroadcastText { get; set; } = "律法左手已入场，律法左手与O4/落锤双方可以互相伤害！";
-
-        [Description("Whether CASSIE should announce Hammer Down entry.")]
-        public bool HammerCassieEnabled { get; set; } = true;
-
-        [Description("CASSIE words for Hammer Down entry. Use valid CASSIE words.")]
-        public string HammerCassieMessage { get; set; } = "MTFUNIT EPSILON 11 DESIGNATED HAMMER DOWN HASENTERED ALLREMAINING";
-
-        [Description("CASSIE subtitle for Hammer Down entry.")]
-        public string HammerCassieSubtitle { get; set; } = "落锤特遣队已进入设施。";
 
         [Description("Whether CASSIE should announce Law Left Hand entry.")]
         public bool LawLeftHandCassieEnabled { get; set; } = true;

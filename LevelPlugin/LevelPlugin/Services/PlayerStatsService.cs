@@ -612,8 +612,17 @@ namespace SeeNoEvilLevelPlugin.Services
                 persistent.LastKnownName = displayName;
             }
 
+            int levelBefore = persistent.Level;
             ExperienceService.AddExperience(persistent, amount);
             persistent.UpdatedAtUtc = now;
+            if (persistent.Level > levelBefore)
+            {
+                Player? onlinePlayer = TryGetOnlinePlayer(userId);
+                if (onlinePlayer != null)
+                {
+                    TextChatBridge.SendToPlayer(onlinePlayer, $"恭喜您，您升级了，升至:<color=red>{persistent.Level}</color>");
+                }
+            }
 
             RoundPlayerStats roundState = GetOrCreateRoundStats(userId);
             roundState.ExpGettedInThisRound += amount;
@@ -666,6 +675,16 @@ namespace SeeNoEvilLevelPlugin.Services
                 roundState.AccumulatedAliveSeconds += elapsed.TotalSeconds;
                 roundState.AliveSinceUtc = now;
             }
+        }
+
+        private static Player? TryGetOnlinePlayer(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return null;
+            }
+
+            return Player.Get(userId);
         }
 
         private sealed class RecentDeathInfo

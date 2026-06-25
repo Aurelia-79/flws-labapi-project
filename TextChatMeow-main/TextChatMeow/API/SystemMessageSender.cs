@@ -1,31 +1,55 @@
-﻿using Exiled.API.Features;
-using System;
 using System.Collections.Generic;
+using System.Linq;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Model;
-using UnityEngine;
 
 namespace TextChatMeow.API
 {
     public static class SystemMessageSender
     {
-        [Obsolete]
-        public static void SendMessage(string message, string source, List<Player> targets)
+        public static bool TrySendMessageToAll(string message)
         {
-            var ms = new SystemChatMessage(message, source, targets);
-            MessagesList.AddMessage(ms);
+            return TrySendMessage(message, Player.ReadyList);
         }
 
-        [Obsolete]
-        public static void SendMessage(string message, string source, List<Player> targets, Color color)
+        public static bool TrySendMessage(string message, Player receiver)
         {
-            var ms = new SystemChatMessage(message, source, targets, color);
-            MessagesList.AddMessage(ms);
+            return receiver != null && TrySendMessage(message, new[] { receiver });
+        }
+
+        public static bool TrySendMessage(string message, IEnumerable<Player> receivers)
+        {
+            if (string.IsNullOrWhiteSpace(message) || receivers == null)
+            {
+                return false;
+            }
+
+            List<Player> validReceivers = receivers
+                .Where(player => player != null)
+                .Distinct()
+                .ToList();
+            if (validReceivers.Count == 0)
+            {
+                return false;
+            }
+
+            MessagesList.AddMessage(new SystemChatMessage(message.Trim(), validReceivers));
+            return true;
         }
 
         public static void SendMessage(string message, IEnumerable<Player> receivers)
         {
-            var ms = new SystemChatMessage(message, receivers);
-            MessagesList.AddMessage(ms);
+            TrySendMessage(message, receivers);
+        }
+
+        public static void SendMessage(string message, Player receiver)
+        {
+            TrySendMessage(message, receiver);
+        }
+
+        public static void SendMessageToAll(string message)
+        {
+            TrySendMessageToAll(message);
         }
     }
 }

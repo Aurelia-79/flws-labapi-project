@@ -1,36 +1,54 @@
-﻿using CommandSystem;
 using System;
-using System.Linq;
-using Exiled.API.Features;
+using CommandSystem;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Model;
 
 namespace TextChatMeow.Commands
 {
     [CommandHandler(typeof(ClientCommandHandler))]
-    public class PublicChat : ICommand
+    public sealed class PublicChat : ICommand
     {
         public string Command => "PublicChat";
 
-        public string[] Aliases => new[] { "pc" };
+        public string[] Aliases => new[] { "bc" };
 
-        public string Description => Plugin.Instance.Translation.PublicChatDescription;
+        public string Description => Plugin.Instance != null
+            ? Plugin.Instance.Translation.PublicChatDescription
+            : "Send a chat message to public";
 
         public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
         {
-            var player = Player.Get(sender);
+            Player player = sender != null ? Player.Get(sender) : null;
+            DebugLogger.Info("PublicChat Execute called. Sender=" + DescribePlayer(player) + ", ArgsCount=" + arguments.Count + ".");
 
             if (!CheckPermission(player, out response))
+            {
+                DebugLogger.Info("PublicChat permission denied. Sender=" + DescribePlayer(player) + ", Response='" + response + "'.");
                 return false;
+            }
 
-            var message = string.Join(" ", arguments.ToArray());
+            string message = string.Join(" ", arguments);
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                response = "Message cannot be empty.";
+                DebugLogger.Info("PublicChat rejected empty message. Sender=" + DescribePlayer(player) + ".");
+                return false;
+            }
+
             SendMessage(message, player);
-
             response = Plugin.Instance.Translation.ResponseWhenSend.Replace("{Message}", message);
+            DebugLogger.Info("PublicChat accepted. Sender=" + DescribePlayer(player) + ", Message='" + message + "'.");
             return true;
         }
 
         public bool CheckPermission(Player player, out string response)
         {
+            if (player == null)
+            {
+                response = "This command can only be used by an in-game player.";
+                return false;
+            }
+
             if (!Plugin.Instance.Config.AllowPublicChat)
             {
                 response = Plugin.Instance.Translation.DisabledChatChannel;
@@ -49,10 +67,29 @@ namespace TextChatMeow.Commands
 
         public void SendMessage(string str, Player player)
         {
-            str = CommandUtilities.ClearTags(str);
-            var message = new PublicChatMessage(str, player);
+            if (player == null)
+            {
+                return;
+            }
 
-            MessagesList.AddMessage(message);
+            string text = CommandUtilities.ClearTags(str);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            MessagesList.AddMessage(new PublicChatMessage(text, player));
+            DebugLogger.Info("PublicChat message queued. Sender=" + DescribePlayer(player) + ", SanitizedText='" + text + "'.");
+        }
+
+        private static string DescribePlayer(Player player)
+        {
+            if (player == null)
+            {
+                return "null";
+            }
+
+            return player.Nickname + " [" + player.PlayerId + ", " + player.Role + ", " + player.Team + "]";
         }
     }
 }

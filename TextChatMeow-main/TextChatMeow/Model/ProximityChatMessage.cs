@@ -1,62 +1,74 @@
-﻿using PlayerRoles;
 using System.Collections.Generic;
-using Exiled.API.Features;
+using LabApi.Features.Wrappers;
+using PlayerRoles;
 using TextChatMeow.Enum;
 using UnityEngine;
 
 namespace TextChatMeow.Model
 {
-    internal class ProximityChatMessage : AbstractChatMessage
+    internal sealed class ProximityChatMessage : AbstractChatMessage
     {
+        private readonly HashSet<Player> receivers = new HashSet<Player>();
+
         public override ChatMessageType Type => ChatMessageType.ProximityChat;
 
-        private readonly List<Player> _receivers = new List<Player>();
-
-        public override string Text { get; set; }
+        public override string Text { get; set; } = string.Empty;
 
         public ProximityChatMessage(string message, Player sender)
         {
-            foreach (var player in Player.List)
+            if (sender == null)
             {
+                return;
+            }
 
-                if (sender.Role.Team == Team.SCPs && player.Role.Team == Team.SCPs)
+            Config config = ResolveConfig();
+            foreach (Player player in Player.ReadyList)
+            {
+                if (player == null)
                 {
-                    _receivers.Add(player);
                     continue;
                 }
 
-                if (!Plugin.Instance.Config.ScpAndHumanProximityChat)
+                if (sender.Team == Team.SCPs && player.Team == Team.SCPs)
                 {
-                    if (sender.Role.Team == Team.SCPs && player.Role.Team != Team.SCPs)
-                        continue;
-
-                    if (player.Role.Team == Team.SCPs)
-                        continue;
+                    receivers.Add(player);
+                    continue;
                 }
 
-                var distance = Vector3.Distance(player.Position, sender.Position);
-                if (distance <= Plugin.Instance.Config.ProximityChatDistance)
+                if (!config.ScpAndHumanProximityChat)
                 {
-                    _receivers.Add(player);
+                    if (sender.Team == Team.SCPs && player.Team != Team.SCPs)
+                    {
+                        continue;
+                    }
+
+                    if (player.Team == Team.SCPs)
+                    {
+                        continue;
+                    }
+                }
+
+                float distance = Vector3.Distance(player.Position, sender.Position);
+                if (distance <= config.ProximityChatDistance)
+                {
+                    receivers.Add(player);
                 }
             }
 
-            SenderNickname = sender.Nickname;
-            SenderRoleType = sender.Role.Type;
-            SenderRoleColor = sender.Role.Color;
-
-            this.Text = message;
+            SenderNickname = sender.Nickname ?? string.Empty;
+            SenderRoleType = sender.Role;
+            SenderRoleColor = PlayerVisuals.ResolveRoleColor(sender);
+            Text = message ?? string.Empty;
         }
 
         public override bool IsVisible(Player receiver)
         {
-            if (receiver == null)
-                return false;
+            return receiver != null && receivers.Contains(receiver);
+        }
 
-            if (_receivers.Contains(receiver))
-                return true;
-
-            return false;
+        private static Config ResolveConfig()
+        {
+            return Plugin.Instance != null ? Plugin.Instance.Config : new Config();
         }
     }
 }

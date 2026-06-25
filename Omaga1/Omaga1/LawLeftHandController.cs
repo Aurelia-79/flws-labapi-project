@@ -1,11 +1,10 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using CustomPlayerEffects;
 using InventorySystem.Items;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.Arguments.ServerEvents;
@@ -22,7 +21,9 @@ namespace Omaga1
 {
     public sealed class LawLeftHandController : MonoBehaviour
     {
-        private const string ForceUsageText = "用法：llh_force o4 <玩家>，llh_force suspect|hammer|law|evidence，或 llh_force hammer|law commander|sergeant|private [玩家]";
+        private const string ForceUsageText = "用法：llh_force o4 <玩家>，llh_force suspect|law|evidence";
+        // private const string HammerCallAllText = "驻扎在附近的落锤作战分队已接收到求救信号，他们将很快抵达";
+        private const string O4ArrivedText = "o4指挥官已入驻Site-02";
 
         private readonly System.Random random = new System.Random();
         private readonly HsmHintService hints = new HsmHintService();
@@ -35,7 +36,6 @@ namespace Omaga1
         private readonly Dictionary<string, SpecialMemberState> specialMembers = new Dictionary<string, SpecialMemberState>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> originalCustomInfo = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, PlayerInfoArea> originalInfoArea = new Dictionary<string, PlayerInfoArea>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, float> sergeantCooldownUntil = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<ushort, RoundEvidence> evidenceByItemSerial = new Dictionary<ushort, RoundEvidence>();
 
         private LawLeftHandPlugin plugin;
@@ -45,13 +45,12 @@ namespace Omaga1
         private string pluginDirectory;
         private string o4UserId = string.Empty;
         private string suspectUserId = string.Empty;
-        private bool hammerCalled;
         private bool suspectTaskComplete;
         private bool lawCalled;
         private bool lawMayCuffO4;
         private bool lawHostileToFacility;
         private bool o4Captured;
-        private SpecialTeamKind pendingWaveTeam;
+        private ushort o4EvidenceRadioSerial;
         private Coroutine captureCoroutine;
 
         public void Initialize(LawLeftHandPlugin owner)
@@ -86,17 +85,15 @@ namespace Omaga1
             submittedEvidenceIds.Clear();
             submittedEvidence.Clear();
             specialMembers.Clear();
-            sergeantCooldownUntil.Clear();
 
             o4UserId = string.Empty;
             suspectUserId = string.Empty;
-            hammerCalled = false;
             suspectTaskComplete = false;
             lawCalled = false;
             lawMayCuffO4 = false;
             lawHostileToFacility = false;
             o4Captured = false;
-            pendingWaveTeam = SpecialTeamKind.None;
+            o4EvidenceRadioSerial = 0;
         }
 
         public bool TryCallHammer(Player player, out string response)
@@ -119,25 +116,23 @@ namespace Omaga1
                 return false;
             }
 
-            if (hammerCalled)
-            {
-                response = "落锤特遣队已经被呼叫。";
-                return false;
-            }
-
             if (!IsInBroadcastRoom(player))
             {
                 response = "你必须在广播室内呼叫落锤特遣队。";
                 return false;
             }
 
-            hammerCalled = true;
-            response = "呼叫成功，落锤特遣队将在 "
-                + Config.HammerCallDelaySeconds.ToString("0", CultureInfo.InvariantCulture)
-                + " 秒后刷新。";
+            // 通过反射调用独立的落锤插件
+            bool triggered = TriggerHammerSpawnViaReflection();
+            if (!triggered)
+            {
+                response = "落锤插件未启用，无法呼叫落锤特遣队。";
+                return false;
+            }
 
+            response = "呼叫成功，落锤特遣队即将抵达。";
+            SendTextChatToAll(player.Nickname + " 呼叫了落锤特遣队，落锤特遣队即将抵达。");
             Broadcast("O4指挥官已在广播室呼叫落锤特遣队。");
-            StartCoroutine(CallHammerAfterDelay());
             return true;
         }
 
@@ -214,6 +209,42 @@ namespace Omaga1
             return true;
         }
 
+
+        private void SendTextChatToAll(string message)
+        {
+            TextChatBridge.SendToAll(message);
+        }
+
+        private bool TriggerHammerSpawnViaReflection()
+        {
+            try
+            {
+                Type pluginType = null;
+                foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    pluginType = asm.GetType("HammerDawnSec.HammerDownPlugin", false);
+                    if (pluginType != null) break;
+                }
+                if (pluginType == null)
+                {
+                    LabLogger.Warn("HammerDawnSec.HammerDownPlugin not found. HammerDown unavailable.");
+                    return false;
+                }
+
+                MethodInfo trigger = pluginType.GetMethod("TriggerWaveSpawn",
+                    BindingFlags.Public | BindingFlags.Static, null, Type.EmptyTypes, null);
+                if (trigger == null) return false;
+
+                trigger.Invoke(null, null);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LabLogger.Error("Failed to call HammerDownPlugin.TriggerWaveSpawn: " + ex.Message);
+                return false;
+            }
+        }
+
         public bool TryCallLawLeftHand(Player player, out string response)
         {
             if (player == null)
@@ -250,13 +281,8 @@ namespace Omaga1
             response = "律法左手特遣队已呼叫。";
             Broadcast("嫌疑科研已呼叫律法左手特遣队。");
 
-            string spawnResponse;
-            if (!SpawnMtfWaveFor(SpecialTeamKind.LawLeftHand, out spawnResponse))
-            {
-                lawCalled = false;
-                response = spawnResponse;
-                return false;
-            }
+            lawCalled = true;
+            StartCoroutine(StartSpawnWithDelay(SpecialTeamKind.LawLeftHand));
 
             return true;
         }
@@ -320,25 +346,9 @@ namespace Omaga1
                 return true;
             }
 
-            if (normalized == "hammer" || normalized == "h" || normalized == "落锤")
-            {
-                if (!TryCallExternalHammerDawn(out response))
-                {
-                    return false;
-                }
-
-                hammerCalled = true;
-                response = "已强制刷新 HammerDawnSec 的 Nu-7 落锤。";
-                Broadcast("管理员已强制刷新落锤特遣队。");
-                return true;
-            }
-
             if (normalized == "law" || normalized == "left" || normalized == "律法左手")
             {
-                if (!SpawnMtfWaveFor(SpecialTeamKind.LawLeftHand, out response))
-                {
-                    return false;
-                }
+                StartCoroutine(StartSpawnWithDelay(SpecialTeamKind.LawLeftHand));
 
                 lawCalled = true;
                 response = "已强制刷新律法左手特遣队。";
@@ -357,54 +367,6 @@ namespace Omaga1
             return false;
         }
 
-        public void HandleWaveRespawning(WaveRespawningEventArgs ev)
-        {
-            if (pendingWaveTeam == SpecialTeamKind.None || ev == null || ev.Wave == null)
-            {
-                return;
-            }
-
-            if (ev.Wave.Faction != Faction.FoundationStaff)
-            {
-                return;
-            }
-
-            Broadcast(pendingWaveTeam == SpecialTeamKind.HammerDown
-                ? "落锤特遣队正在进入设施。"
-                : "律法左手特遣队正在进入设施。");
-        }
-
-        public void HandleWaveRespawned(WaveRespawnedEventArgs ev)
-        {
-            if (pendingWaveTeam == SpecialTeamKind.None || ev == null || ev.Wave == null)
-            {
-                return;
-            }
-
-            if (ev.Wave.Faction != Faction.FoundationStaff)
-            {
-                return;
-            }
-
-            SpecialTeamKind team = pendingWaveTeam;
-            pendingWaveTeam = SpecialTeamKind.None;
-
-            AssignSpecialTeam(team, ev.Players);
-
-            if (team == SpecialTeamKind.HammerDown)
-            {
-                PlayCassie(Config.HammerCassieEnabled, Config.HammerCassieMessage, Config.HammerCassieSubtitle);
-                audio.PlayGlobal(Config.HammerEntryMusicAlias, Config.HammerEntryMusicVolume);
-            }
-            else if (team == SpecialTeamKind.LawLeftHand)
-            {
-                Broadcast(Config.LawEngagementBroadcastText);
-                PlayCassie(Config.LawLeftHandCassieEnabled, Config.LawLeftHandCassieMessage, Config.LawLeftHandCassieSubtitle);
-                audio.PlayGlobal(Config.LawLeftHandEntryMusicAlias, Config.LawLeftHandEntryMusicVolume);
-                EnsureCaptureCoroutine();
-            }
-        }
-
         public void HandlePlayerLeft(PlayerLeftEventArgs ev)
         {
             if (ev == null || ev.Player == null)
@@ -415,7 +377,6 @@ namespace Omaga1
             string userId = NormalizeUserId(ev.Player);
             specialMembers.Remove(userId);
             discoveredEvidenceByUser.Remove(userId);
-            sergeantCooldownUntil.Remove(userId);
             ClearPrimaryIdentityIfNeeded(ev.Player, userId);
         }
 
@@ -531,27 +492,8 @@ namespace Omaga1
                 return;
             }
 
-            SpecialMemberState state;
-            if (!specialMembers.TryGetValue(NormalizeUserId(ev.Player), out state))
-            {
-                return;
-            }
-
-            if (state.Team != SpecialTeamKind.HammerDown)
-            {
-                return;
-            }
-
-            if (state.Rank == SpecialMemberRank.Commander)
-            {
-                HandleHammerCommanderSkill(ev, state);
-                return;
-            }
-
-            if (state.Rank == SpecialMemberRank.Sergeant)
-            {
-                HandleHammerSergeantSkill(ev);
-            }
+            // 落锤技能由 HammerDawnSec 的 CustomRole 事件自行处理，
+            // Omaga1 不做拦截——直接放行，让 HammerDawnSec 接管。
         }
 
         public void HandlePlayerCuffing(PlayerCuffingEventArgs ev)
@@ -580,6 +522,12 @@ namespace Omaga1
                 ShowTemporary(ev.Target, "你已被律法左手束缚\n他们可以带你去地表撤离点。");
                 EnsureCaptureCoroutine();
             }
+        }
+
+        public void HandleCassieAnnouncing(CassieAnnouncingEventArgs ev)
+        {
+            // 当落锤已被呼叫时拦截全部游戏CASSIE
+            // Cassie interception handled by HammerDown plugin
         }
 
         public void HandlePlayerHurting(PlayerHurtingEventArgs ev)
@@ -620,7 +568,7 @@ namespace Omaga1
         {
             SpecialMemberState state;
             return IsO4(player)
-                || IsExternalHammerDawnMember(player)
+                // HammerDown tracking handled by independent plugin
                 || (player != null
                     && specialMembers.TryGetValue(NormalizeUserId(player), out state)
                     && state.Team == SpecialTeamKind.HammerDown);
@@ -634,7 +582,11 @@ namespace Omaga1
 
         private int GetReadyPlayerCount()
         {
-            return Player.ReadyList.Count(player => player != null);
+            return Player.ReadyList
+                .Concat(Player.DummyList)
+                .Where(player => player != null)
+                .Distinct()
+                .Count();
         }
 
         private string AutomaticFeatureDisabledResponse()
@@ -659,26 +611,7 @@ namespace Omaga1
             SpawnEvidenceForRound();
         }
 
-        private IEnumerator CallHammerAfterDelay()
-        {
-            yield return new WaitForSeconds(Math.Max(0f, Config.HammerCallDelaySeconds));
-            if (!HasEnoughPlayersForAutomaticFeatures())
-            {
-                hammerCalled = false;
-                Broadcast(AutomaticFeatureDisabledResponse());
-                yield break;
-            }
-
-            string response;
-            if (!TryCallExternalHammerDawn(out response))
-            {
-                hammerCalled = false;
-                LabLogger.Warn("LawLeftHand failed to call HammerDawnSec wave: " + response);
-                Broadcast(response);
-            }
-        }
-
-        private IEnumerator CaptureCheckLoop()
+                private IEnumerator CaptureCheckLoop()
         {
             while (!o4Captured)
             {
@@ -726,7 +659,6 @@ namespace Omaga1
             }
 
             specialMembers.Remove(userId);
-            sergeantCooldownUntil.Remove(userId);
             hints.RemovePersistent(player);
             hints.RemovePersistent(player, "law_left_hand_evidence");
 
@@ -765,6 +697,13 @@ namespace Omaga1
             SetCustomInfo(player, Config.O4CustomInfo);
             ShowRoleHint(player, Config.O4HintText);
             player.AddItem(ItemType.KeycardFacilityManager);
+            // 给 O4 指挥官一个特制 Radio 作为证据文件（A1 夺取目标）
+            Item radio = player.AddItem(ItemType.Radio);
+            if (radio != null)
+            {
+                o4EvidenceRadioSerial = radio.Serial;
+            }
+            TextChatBridge.SendToAll(O4ArrivedText);
 
             Vector3 spawnPosition;
             float rotation;
@@ -775,6 +714,8 @@ namespace Omaga1
 
             player.SendBroadcast("你被选为O4指挥官。", Config.BroadcastDurationSeconds, shouldClearPrevious: false);
         }
+
+
 
         private void SelectSuspectScientist()
         {
@@ -1008,103 +949,75 @@ namespace Omaga1
             return new Vector3(x, 0f, z);
         }
 
-        private bool TryCallExternalHammerDawn(out string response)
+        
+        private IEnumerator StartSpawnWithDelay(SpecialTeamKind team)
         {
-            Type eventHandlerType = null;
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            // 先检查是否有可刷新玩家
+            List<Player> candidates = Player.ReadyList
+                .Where(p => p != null && (!p.IsAlive || p.Role == RoleTypeId.Spectator))
+                .Concat(Player.DummyList.Where(p => p != null))
+                .Distinct()
+                .ToList();
+
+            if (candidates.Count == 0)
             {
-                eventHandlerType = assembly.GetType("HammerDawnSec.EventHandler", false);
-                if (eventHandlerType != null)
-                {
-                    break;
-                }
+                LabLogger.Warn("LawLeftHand: no candidates for spawn.");
+                yield break;
             }
 
-            if (eventHandlerType == null)
-            {
-                response = "HammerDawnSec 插件未加载，无法呼叫 Nu-7 落锤。";
-                return false;
-            }
+            // 先播放入场效果（CASSIE/音乐/广播）
+            Broadcast(Config.LawEngagementBroadcastText);
+            PlayCassie(Config.LawLeftHandCassieEnabled, Config.LawLeftHandCassieMessage, Config.LawLeftHandCassieSubtitle);
+            audio.PlayGlobal(Config.LawLeftHandEntryMusicAlias, Config.LawLeftHandEntryMusicVolume);
+            EnsureCaptureCoroutine();
 
-            MethodInfo method = eventHandlerType.GetMethod(
-                "TrySpawnWave",
-                BindingFlags.Public | BindingFlags.Static,
-                null,
-                new[] { typeof(string).MakeByRefType() },
-                null);
+            // 等待 3 秒的入场动画时间
+            yield return new WaitForSeconds(3f);
 
-            if (method == null)
-            {
-                response = "HammerDawnSec 插件版本不支持外部呼叫 Nu-7 落锤。";
-                return false;
-            }
+            // 现在刷新玩家
+            SpawnLawPlayers(candidates);
+        }
 
-            object[] parameters = { string.Empty };
-            try
+        private void SpawnLawPlayers(List<Player> candidates)
+        {
+            int count = candidates.Count;
+            for (int i = 0; i < count; i++)
             {
-                object result = method.Invoke(null, parameters);
-                response = parameters[0] as string ?? string.Empty;
-                return result is bool && (bool)result;
-            }
-            catch (Exception exception)
-            {
-                response = "调用 HammerDawnSec 刷新 Nu-7 落锤失败：" + exception.Message;
-                return false;
+                SpecialMemberRank rank;
+                if (i == 0) rank = SpecialMemberRank.Commander;
+                else if (i == 1) rank = SpecialMemberRank.Sergeant;
+                else rank = SpecialMemberRank.Soldier;
+
+                Player player = candidates[i];
+                string userId = NormalizeUserId(player);
+                specialMembers[userId] = new SpecialMemberState(SpecialTeamKind.LawLeftHand, rank);
+
+                RoleTypeId roleType = RoleTypeId.NtfPrivate;
+                if (rank == SpecialMemberRank.Commander)
+                    roleType = RoleTypeId.NtfCaptain;
+                else if (rank == SpecialMemberRank.Sergeant)
+                    roleType = RoleTypeId.NtfSergeant;
+
+                player.SetRole(roleType, RoleChangeReason.Respawn, RoleSpawnFlags.All);
+                StartCoroutine(ApplyLawMemberDelayed(player, rank));
             }
         }
 
-        private bool IsExternalHammerDawnMember(Player player)
+        private IEnumerator ApplyLawMemberDelayed(Player player, SpecialMemberRank rank)
         {
-            if (player == null)
-            {
-                return false;
-            }
+            yield return new WaitForSeconds(0.4f);
 
-            Type customRoleType = null;
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                customRoleType = assembly.GetType("HammerDawnSec.CustomRole", false);
-                if (customRoleType != null)
-                {
-                    break;
-                }
-            }
+            if (player == null || !player.IsAlive)
+                yield break;
 
-            if (customRoleType == null)
-            {
-                return false;
-            }
+            SetCustomInfoForLaw(player, rank);
 
-            FieldInfo trackedPlayersField = customRoleType.GetField("TrackedPlayers", BindingFlags.Public | BindingFlags.Static);
-            if (trackedPlayersField == null)
-            {
-                return false;
-            }
-
-            IDictionary trackedPlayers = trackedPlayersField.GetValue(null) as IDictionary;
-            return trackedPlayers != null && trackedPlayers.Contains(player.NetworkId);
-        }
-
-        private bool SpawnMtfWaveFor(SpecialTeamKind team, out string response)
-        {
-            if (pendingWaveTeam != SpecialTeamKind.None)
-            {
-                response = "已有一个特殊波次正在等待刷新。";
-                LabLogger.Warn("LawLeftHand tried to start a special wave while another one is pending.");
-                return false;
-            }
-
-            if (RespawnWaves.PrimaryMtfWave == null)
-            {
-                response = "当前无法取得主要 MTF 波次。";
-                LabLogger.Warn("Primary MTF wave is not available.");
-                return false;
-            }
-
-            pendingWaveTeam = team;
-            RespawnWaves.PrimaryMtfWave.InstantRespawn();
-            response = "特殊波次已触发。";
-            return true;
+            if (rank == SpecialMemberRank.Commander)
+                ShowRoleHint(player, Config.LawCommanderHintText);
+            else if (rank == SpecialMemberRank.Sergeant)
+                ShowRoleHint(player, Config.LawSergeantHintText);
+            else
+                ShowRoleHint(player, Config.LawSoldierHintText);
         }
 
         private void ApplyForcedSpecialMember(Player player, SpecialTeamKind team, SpecialMemberRank rank)
@@ -1140,11 +1053,7 @@ namespace Omaga1
             string userId = NormalizeUserId(player);
             specialMembers[userId] = new SpecialMemberState(team, rank);
 
-            if (team == SpecialTeamKind.HammerDown)
-            {
-                ApplyHammerMember(player, rank);
-            }
-            else if (team == SpecialTeamKind.LawLeftHand)
+if (team == SpecialTeamKind.LawLeftHand)
             {
                 lawCalled = true;
                 ApplyLawMember(player, rank);
@@ -1193,12 +1102,6 @@ namespace Omaga1
         private static bool TryParseTeam(string value, out SpecialTeamKind team)
         {
             string normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
-            if (normalized == "hammer" || normalized == "h" || normalized == "落锤")
-            {
-                team = SpecialTeamKind.HammerDown;
-                return true;
-            }
-
             if (normalized == "law" || normalized == "left" || normalized == "律法左手")
             {
                 team = SpecialTeamKind.LawLeftHand;
@@ -1254,69 +1157,12 @@ namespace Omaga1
             return "列兵";
         }
 
-        private void AssignSpecialTeam(SpecialTeamKind team, IReadOnlyList<Player> players)
-        {
-            if (players == null || players.Count == 0)
-            {
-                return;
-            }
 
-            List<Player> actualPlayers = players.Where(p => p != null).ToList();
-            Player commander = actualPlayers.FirstOrDefault(p => p.Role == RoleTypeId.NtfCaptain) ?? actualPlayers.FirstOrDefault();
-            Player sergeant = actualPlayers.FirstOrDefault(p => p.Role == RoleTypeId.NtfSergeant && p != commander);
-            if (sergeant == null)
-            {
-                sergeant = actualPlayers.FirstOrDefault(p => p != commander);
-            }
-
-            foreach (Player player in actualPlayers)
-            {
-                SpecialMemberRank rank = SpecialMemberRank.Soldier;
-                if (player == commander)
-                {
-                    rank = SpecialMemberRank.Commander;
-                }
-                else if (player == sergeant)
-                {
-                    rank = SpecialMemberRank.Sergeant;
-                }
-
-                string userId = NormalizeUserId(player);
-                specialMembers[userId] = new SpecialMemberState(team, rank);
-
-                if (team == SpecialTeamKind.HammerDown)
-                {
-                    ApplyHammerMember(player, rank);
-                }
-                else
-                {
-                    ApplyLawMember(player, rank);
-                }
-            }
-        }
-
-        private void ApplyHammerMember(Player player, SpecialMemberRank rank)
-        {
-            if (rank == SpecialMemberRank.Commander)
-            {
-                ShowRoleHint(player, Config.HammerCommanderHintText);
-                return;
-            }
-
-            if (rank == SpecialMemberRank.Sergeant)
-            {
-                ShowRoleHint(player, Config.HammerSergeantHintText);
-                return;
-            }
-
-            player.MaxHealth = Math.Max(player.MaxHealth, Config.HammerSoldierMaxHealth);
-            player.Health = player.MaxHealth;
-            player.AddItem(ItemType.GrenadeHE);
-            ShowRoleHint(player, Config.HammerSoldierHintText);
-        }
 
         private void ApplyLawMember(Player player, SpecialMemberRank rank)
         {
+            SetCustomInfoForLaw(player, rank);
+
             if (rank == SpecialMemberRank.Commander)
             {
                 ShowRoleHint(player, Config.LawCommanderHintText);
@@ -1346,69 +1192,6 @@ namespace Omaga1
             }
 
             hints.ShowPersistent(player, text, Config.RoleHintFontSize, Config.RoleHintYCoordinate);
-        }
-
-        private void HandleHammerCommanderSkill(PlayerDroppingItemEventArgs ev, SpecialMemberState state)
-        {
-            ev.IsAllowed = false;
-
-            if (state.CommanderSkillUsed)
-            {
-                ShowTemporary(ev.Player, "落锤指挥官技能已经使用过。");
-                return;
-            }
-
-            state.CommanderSkillUsed = true;
-            ev.Player.RemoveItem(ev.Item);
-            ev.Player.AddItem(ItemType.ParticleDisruptor);
-            ev.Player.MaxArtificialHealth = Math.Max(ev.Player.MaxArtificialHealth, Config.HammerCommanderArtificialHealth);
-            ev.Player.ArtificialHealth = Config.HammerCommanderArtificialHealth;
-
-            ShowTemporary(ev.Player, "已授权电炮\nAHP已稳定至 "
-                + Config.HammerCommanderArtificialHealth.ToString("0", CultureInfo.InvariantCulture));
-        }
-
-        private void HandleHammerSergeantSkill(PlayerDroppingItemEventArgs ev)
-        {
-            string userId = NormalizeUserId(ev.Player);
-            float now = Time.time;
-            float cooldownUntil;
-            if (sergeantCooldownUntil.TryGetValue(userId, out cooldownUntil) && cooldownUntil > now)
-            {
-                ev.IsAllowed = false;
-                ShowTemporary(ev.Player, "技能冷却中："
-                    + Math.Ceiling(cooldownUntil - now).ToString(CultureInfo.InvariantCulture)
-                    + " 秒");
-                return;
-            }
-
-            ev.IsAllowed = false;
-            ev.Player.RemoveItem(ev.Item);
-            sergeantCooldownUntil[userId] = now + Math.Max(0f, Config.HammerSergeantSkillCooldownSeconds);
-
-            int affected = 0;
-            foreach (Player target in Player.ReadyList)
-            {
-                if (target == null || !target.IsAlive || target == ev.Player)
-                {
-                    continue;
-                }
-
-                if (!target.IsSCP && !target.IsChaos)
-                {
-                    continue;
-                }
-
-                if ((target.Position - ev.Player.Position).sqrMagnitude > Config.HammerSergeantSkillRadius * Config.HammerSergeantSkillRadius)
-                {
-                    continue;
-                }
-
-                target.EnableEffect<Flashed>(1, Config.HammerSergeantBlindDurationSeconds, true);
-                affected++;
-            }
-
-            ShowTemporary(ev.Player, "闪光压制已释放\n影响目标：" + affected.ToString(CultureInfo.InvariantCulture));
         }
 
         private void EvaluateSubmittedEvidence(Player suspect)
@@ -1523,6 +1306,82 @@ namespace Omaga1
             return player != null && string.Equals(NormalizeUserId(player), o4UserId, StringComparison.OrdinalIgnoreCase);
         }
 
+        public bool IsO4Commander(Player player)
+        {
+            return IsO4(player);
+        }
+
+        public string GetO4CommanderUserId()
+        {
+            return o4UserId ?? string.Empty;
+        }
+
+        public void MarkO4FileAvailable(string reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                reason = "external objective";
+            }
+
+            LabLogger.Info("LawLeftHand O4 file marked available by RedRightHandAlpha1: " + reason);
+        }
+
+        /// <summary>
+        /// 获取 O4 指挥官随身携带的证据文件 Radio 的 item serial。
+        /// </summary>
+        public ushort GetO4EvidenceRadioSerial()
+        {
+            return o4EvidenceRadioSerial;
+        }
+
+        /// <summary>
+        /// 将一个已存在的拾取物（Radio）注册为证据，捡起时自动显示 HSM 文本。
+        /// 由 RedRightHandAlpha1 在 O4 倒下后调用。
+        /// </summary>
+        public void RegisterEvidencePickup(ushort pickupSerial, string evidenceText)
+        {
+            if (pickupSerial == 0) return;
+
+            if (evidenceByPickupSerial.ContainsKey(pickupSerial))
+            {
+                LabLogger.Warn(string.Format("LawLeftHand: evidence pickup serial {0} already registered.", pickupSerial));
+                return;
+            }
+
+            RoundEvidence evidence = new RoundEvidence(-2, evidenceText ?? "O4 指挥官加密通讯记录", false, pickupSerial);
+            evidenceByPickupSerial[pickupSerial] = evidence;
+            LabLogger.Info(string.Format("LawLeftHand registered pickup {0} as O4 evidence.", pickupSerial));
+        }
+
+        /// <summary>
+        /// 在指定位置生成一个携带 O4 证据文本的 Radio 对讲机，返回拾取物 serial。
+        /// 由 RedRightHandAlpha1 调用，用于 O4 指挥官倒下后掉落证据文件。
+        /// </summary>
+        public ushort SpawnO4EvidenceRadio(Vector3 position, string evidenceText)
+        {
+            if (string.IsNullOrWhiteSpace(evidenceText))
+            {
+                evidenceText = "O4 指挥官加密通讯记录";
+            }
+
+            Pickup pickup = Pickup.Create(ItemType.Radio, position + Vector3.up * 0.3f);
+            if (pickup == null)
+            {
+                LabLogger.Error("LawLeftHand.SpawnO4EvidenceRadio: failed to create Radio pickup.");
+                return 0;
+            }
+
+            pickup.Spawn();
+
+            // 使用一个特殊的负 ID 标识这是 O4 文件（不与常规证据冲突）
+            int o4EvidenceId = -1;
+            RoundEvidence evidence = new RoundEvidence(o4EvidenceId, evidenceText, false, pickup.Serial);
+            evidenceByPickupSerial[pickup.Serial] = evidence;
+
+            LabLogger.Info(string.Format("LawLeftHand spawned O4 evidence Radio at {0} (serial={1})", position, pickup.Serial));
+            return pickup.Serial;
+        }
+
         private Player GetO4()
         {
             return string.IsNullOrEmpty(o4UserId) ? null : Player.Get(o4UserId);
@@ -1598,6 +1457,20 @@ namespace Omaga1
             player.InfoArea = player.InfoArea | PlayerInfoArea.CustomInfo;
         }
 
+        private void SetCustomInfoForLaw(Player player, SpecialMemberRank rank)
+        {
+            string unitTag = " (Ω-1)";
+            string rankName;
+            if (rank == SpecialMemberRank.Commander)
+                rankName = "指挥官";
+            else if (rank == SpecialMemberRank.Sergeant)
+                rankName = "中士";
+            else
+                rankName = "列兵";
+
+            SetCustomInfo(player, "律法左手-" + rankName + unitTag);
+        }
+
         private void RestoreAllIdentities()
         {
             foreach (Player player in Player.ReadyList)
@@ -1627,9 +1500,7 @@ namespace Omaga1
 
         private void LoadAudio()
         {
-            audio.LoadClip(
-                ResolvePluginRelativePath(Config.HammerEntryMusicPath),
-                Config.HammerEntryMusicAlias);
+
 
             audio.LoadClip(
                 ResolvePluginRelativePath(Config.LawLeftHandEntryMusicPath),
@@ -1766,3 +1637,4 @@ namespace Omaga1
         }
     }
 }
+

@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\obj\x64\Release\RedRightHandAlpha1.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\obj\x64\Release\RedRightHandAlpha1.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\bin\x64\Release\RedRightHandAlpha1.dll
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\bin\x64\Release\RedRightHandAlpha1.pdb
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\bin\x64\Release\YamlDotNet.dll
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\bin\x64\Release\YamlDotNet.xml
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\obj\x64\Release\RedRight.F79174BF.Up2Date
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\obj\x64\Release\RedRightHandAlpha1.dll
+C:\Users\xiang\source\repos\RedRightHandAlpha1\RedRightHandAlpha1\obj\x64\Release\RedRightHandAlpha1.pdb

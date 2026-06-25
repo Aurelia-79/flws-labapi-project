@@ -6,6 +6,8 @@ namespace SeeNoEvilLevelPlugin.Configs
     {
         public string DatabaseFileName { get; set; } = "player_stats.json";
 
+        public string CdkDatabaseFileName { get; set; } = "cdk_store.json";
+
         public int HumanKillXp { get; set; } = 80;
 
         public int ScpKillXp { get; set; } = 400;
@@ -26,6 +28,8 @@ namespace SeeNoEvilLevelPlugin.Configs
 
         public float RoundEndSummaryDurationSeconds { get; set; } = 5f;
 
+        public bool BlockSupportWavesDuringEmergencyEscape { get; set; } = true;
+
         public bool SssHudToggleEnabled { get; set; } = true;
 
         public string SssHudSettingsHeader { get; set; } = "等级插件设置";
@@ -37,6 +41,26 @@ namespace SeeNoEvilLevelPlugin.Configs
         public string SssHudHideButtonText { get; set; } = "隐藏";
 
         public string SssHudToggleHint { get; set; } = "调整等级插件 HSM UI 的显示或隐藏。";
+
+        public bool SssVipCdkEnabled { get; set; } = true;
+
+        public string SssVipCdkInputLabel { get; set; } = "VIP兑换CDK";
+
+        public string SssVipCdkInputPlaceholder { get; set; } = "请输入CDK";
+
+        public string SssVipCdkInputHint { get; set; } = "输入CDK后点击兑换按钮。";
+
+        public string SssVipCdkRedeemButtonLabel { get; set; } = "兑换VIP";
+
+        public string SssVipCdkRedeemButtonText { get; set; } = "兑换";
+
+        public string SssVipCdkRedeemButtonHint { get; set; } = "兑换输入框中的VIP CDK。";
+
+        public int SssVipCdkInputCharacterLimit { get; set; } = 64;
+
+        public int CdkGeneratedCodeLength { get; set; } = 12;
+
+        public List<string> VipGrantCommands { get; set; } = new List<string>();
 
         public HudTextConfig HudText { get; set; } = new HudTextConfig();
 

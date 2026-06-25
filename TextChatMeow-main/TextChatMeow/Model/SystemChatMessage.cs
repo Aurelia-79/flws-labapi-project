@@ -1,49 +1,30 @@
-﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using Exiled.API.Features;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Enum;
-using UnityEngine;
 
 namespace TextChatMeow.Model
 {
-    internal class SystemChatMessage : AbstractChatMessage
+    internal sealed class SystemChatMessage : AbstractChatMessage
     {
+        private readonly HashSet<Player> receivers;
+
         public override ChatMessageType Type => ChatMessageType.SystemsChat;
 
-        private readonly List<Player> _receivers;
-
-        public override string Text { get; set; }
+        public override string Text { get; set; } = string.Empty;
 
         public SystemChatMessage(string message, IEnumerable<Player> receivers)
         {
-            this.Text = message;
-
-            _receivers = receivers.ToList();
-        }
-
-        [Obsolete]
-        public SystemChatMessage(string message, string source, List<Player> targets)
-        {
-            this.Text = message;
-
-            _receivers = new List<Player>(targets);
-        }
-
-        [Obsolete]
-        public SystemChatMessage(string message, string source, List<Player> targets, Color color)
-        {
-            this.Text = message;
-
-            _receivers = new List<Player>(targets);
+            Text = message ?? string.Empty;
+            SenderNickname = "SERVER";
+            this.receivers = receivers?
+                .Where(player => player != null)
+                .ToHashSet() ?? new HashSet<Player>();
         }
 
         public override bool IsVisible(Player receiver)
         {
-            if (receiver == null) return false;
-            if (_receivers.Contains(receiver)) return true;
-
-            return false;
+            return receiver != null && receivers.Contains(receiver);
         }
     }
 }

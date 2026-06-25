@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using LabApi.Features.Wrappers;
 using PlayerRoles.FirstPersonControl;
 using UnityEngine;
@@ -9,6 +10,11 @@ namespace Fakesquat
     internal sealed class FakeSquatStateManager
     {
         private static readonly Vector3 StandingScale = Vector3.one;
+        private static readonly PropertyInfo SyncMovementStateProperty = typeof(FirstPersonMovementModule).GetProperty(
+            "SyncMovementState",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        private const PlayerMovementState LockedMovementState = PlayerMovementState.Sneaking;
 
         private readonly Dictionary<string, bool> fakeSquatStates = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, MovementSpeedSnapshot> movementSnapshots = new Dictionary<string, MovementSpeedSnapshot>(StringComparer.OrdinalIgnoreCase);
@@ -121,6 +127,16 @@ namespace Fakesquat
             movementModule.WalkSpeed = sneakSpeed;
             movementModule.SprintSpeed = sneakSpeed / sprintMultiplier;
             movementModule.CrouchSpeed = sneakSpeed;
+            LockMovementState(movementModule);
+        }
+
+        private static void LockMovementState(FirstPersonMovementModule movementModule)
+        {
+            movementModule.CurrentMovementState = LockedMovementState;
+            if (SyncMovementStateProperty != null)
+            {
+                SyncMovementStateProperty.SetValue(movementModule, LockedMovementState, null);
+            }
         }
 
         private void RestoreMovementSpeed(Player player)

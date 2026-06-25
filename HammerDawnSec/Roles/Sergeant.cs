@@ -54,7 +54,7 @@ namespace HammerDawnSec.Roles
                 }
 
             ev.IsAllowed = false;
-            Config config = HammerDawn.__Instance != null ? HammerDawn.__Instance.Config : new Config();
+            Config config = HammerDownPlugin.Instance != null ? HammerDownPlugin.Instance.Config : new Config();
             float now = Time.time;
             if (cooldownUntil > now)
                 {

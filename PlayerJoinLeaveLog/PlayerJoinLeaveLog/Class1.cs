@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization.Json;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
@@ -22,6 +23,7 @@ namespace PlayerJoinLeaveLogger
 
         private PluginConfig _config;
         private readonly Dictionary<string, string> _joinTimeCache = new Dictionary<string, string>();
+        private LastLoginStore _lastLoginStore;
         private string _pluginConfigDirectory; // 最终确定的配置目录
 
         public override void Enable()
@@ -31,6 +33,7 @@ namespace PlayerJoinLeaveLogger
 
             // 2. 加载配置
             LoadConfig();
+            LoadLastLoginStore();
 
             // 3. 注册事件
             PlayerEvents.Joined += OnPlayerJoined;
@@ -48,6 +51,7 @@ namespace PlayerJoinLeaveLogger
             PlayerEvents.Joined -= OnPlayerJoined;
             PlayerEvents.Left -= OnPlayerLeft;
             _joinTimeCache.Clear();
+            SaveLastLoginStore();
             Logger.Info($"[{Name}] 插件已卸载。");
         }
 
@@ -123,6 +127,38 @@ namespace PlayerJoinLeaveLogger
             File.WriteAllText(path, serializer.Serialize(_config));
         }
 
+        private void LoadLastLoginStore()
+        {
+            try
+            {
+                string storePath = Path.Combine(_pluginConfigDirectory, "last_login_store.json");
+                _lastLoginStore = new LastLoginStore(storePath);
+                _lastLoginStore.Load();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"[{Name}] 上次登录时间存储加载失败: {ex.Message}");
+                _lastLoginStore = new LastLoginStore(Path.Combine(_pluginConfigDirectory ?? string.Empty, "last_login_store.json"));
+            }
+        }
+
+        private void SaveLastLoginStore()
+        {
+            if (_lastLoginStore == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _lastLoginStore.Save();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"[{Name}] 上次登录时间存储保存失败: {ex.Message}");
+            }
+        }
+
         // --- 事件处理逻辑 ---
         private void OnPlayerJoined(PlayerJoinedEventArgs ev)
         {
@@ -134,6 +170,9 @@ namespace PlayerJoinLeaveLogger
             string timeNow = DateTime.Now.ToString("yyyy/MM/dd HH:mm");
             string userId = NormalizeUserId(ev.Player.UserId);
             string userName = GetSafePlayerName(ev.Player.DisplayName);
+            string previousLoginTime = string.IsNullOrWhiteSpace(userId) || _lastLoginStore == null
+                ? string.Empty
+                : _lastLoginStore.GetLastLogin(userId);
             string joinFormat = _config != null ? _config.JoinFormat : new PluginConfig().JoinFormat;
 
             string msg = joinFormat
@@ -145,7 +184,14 @@ namespace PlayerJoinLeaveLogger
             if (!string.IsNullOrEmpty(userId))
             {
                 _joinTimeCache[userId] = timeNow;
+                if (_lastLoginStore != null)
+                {
+                    _lastLoginStore.SetLastLogin(userId, timeNow);
+                    SaveLastLoginStore();
+                }
             }
+
+            TextChatBridge.SendToAll($"玩家 {userName} 进入了服务器，上次登录的时间是 {FormatLastLoginForChat(previousLoginTime)}");
 
             WriteToLog(msg);
         }
@@ -177,6 +223,7 @@ namespace PlayerJoinLeaveLogger
                 .Replace("[JoinTime]", lastJoinTime);
 
             Logger.Info(msg);
+            TextChatBridge.SendToAll($"玩家 {userName} 离开了服务器");
             WriteToLog(msg);
 
             if (!string.IsNullOrEmpty(userId) && _joinTimeCache.ContainsKey(userId))
@@ -222,6 +269,11 @@ namespace PlayerJoinLeaveLogger
         private static string GetSafePlayerName(string displayName)
         {
             return string.IsNullOrWhiteSpace(displayName) ? "未知玩家" : displayName;
+        }
+
+        private static string FormatLastLoginForChat(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? "未知" : value;
         }
     }
 

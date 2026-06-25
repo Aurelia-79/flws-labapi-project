@@ -61,8 +61,8 @@ namespace HammerDawnSec.Roles
             {
             player.RemoveItem(radio);
             player.AddItem(ItemType.ParticleDisruptor);
-            float ahp = HammerDawn.__Instance != null
-                ? HammerDawn.__Instance.Config.HammerCommanderArtificialHealth
+            float ahp = HammerDownPlugin.Instance != null
+                ? HammerDownPlugin.Instance.Config.HammerCommanderArtificialHealth
                 : 100f;
             player.MaxArtificialHealth = Math.Max(player.MaxArtificialHealth, ahp);
             player.ArtificialHealth = ahp;

@@ -75,6 +75,7 @@
     <Compile Include="Data\PlayerDisciplineStore.cs" />
     <Compile Include="Data\StoreModels.cs" />
     <Compile Include="Plugin.cs" />
+    <Compile Include="TextChatBridge.cs" />
     <Compile Include="WarnPluginConfig.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.AssemblyInfoInputs.cache
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.AssemblyInfo.cs
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\bin\x64\Release\SCPRemoteTester.dll
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\bin\x64\Release\SCPRemoteTester.pdb
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.dll
+C:\Users\xiang\source\repos\SCPRemoteTester\SCPRemoteTester\obj\x64\Release\SCPRemoteTester.pdb

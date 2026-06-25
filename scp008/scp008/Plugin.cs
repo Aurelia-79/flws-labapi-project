@@ -35,7 +35,7 @@ namespace Scp008
 
         public override Version Version
         {
-            get { return new Version(1, 0, 0); }
+            get { return new Version(1, 1, 1); }
         }
 
         public override Version RequiredApiVersion
@@ -79,6 +79,39 @@ namespace Scp008
             LabLogger.Info("SCP008 plugin disabled.");
         }
 
+        public bool TryGiveScp008ToPlayer(Player player, out string response)
+        {
+            if (_controller == null)
+            {
+                response = "SCP008 controller is not initialized.";
+                return false;
+            }
+
+            return _controller.TryGiveScp008ToPlayer(player, out response);
+        }
+
+        public bool TryForceInfectPlayer(Player player, out string response)
+        {
+            if (_controller == null)
+            {
+                response = "SCP008 controller is not initialized.";
+                return false;
+            }
+
+            return _controller.TryForceInfectPlayer(player, out response);
+        }
+
+        public bool TryForceSpawnBeta7(out string response)
+        {
+            if (_controller == null)
+            {
+                response = "SCP008 controller is not initialized.";
+                return false;
+            }
+
+            return _controller.TryForceSpawnBeta7(out response);
+        }
+
         private void CreateController()
         {
             if (_controller != null)
@@ -115,11 +148,13 @@ namespace Scp008
             ServerEvents.WaitingForPlayers += OnWaitingForPlayers;
             ServerEvents.RoundStarted += OnRoundStarted;
             ServerEvents.RoundEnded += OnRoundEnded;
+            ServerEvents.RoundRestarted += OnRoundRestarted;
 
             PlayerEvents.PickedUpItem += OnPickedUpItem;
             PlayerEvents.UsingItem += OnUsingItem;
             PlayerEvents.ThrewItem += OnThrewItem;
             PlayerEvents.Death += OnDeath;
+            PlayerEvents.ChangedRole += OnChangedRole;
         }
 
         private void UnregisterEvents()
@@ -127,11 +162,13 @@ namespace Scp008
             ServerEvents.WaitingForPlayers -= OnWaitingForPlayers;
             ServerEvents.RoundStarted -= OnRoundStarted;
             ServerEvents.RoundEnded -= OnRoundEnded;
+            ServerEvents.RoundRestarted -= OnRoundRestarted;
 
             PlayerEvents.PickedUpItem -= OnPickedUpItem;
             PlayerEvents.UsingItem -= OnUsingItem;
             PlayerEvents.ThrewItem -= OnThrewItem;
             PlayerEvents.Death -= OnDeath;
+            PlayerEvents.ChangedRole -= OnChangedRole;
         }
 
         private void OnWaitingForPlayers()
@@ -151,6 +188,14 @@ namespace Scp008
         }
 
         private void OnRoundEnded(RoundEndedEventArgs ev)
+        {
+            if (_controller != null)
+            {
+                _controller.ResetRoundState();
+            }
+        }
+
+        private void OnRoundRestarted()
         {
             if (_controller != null)
             {
@@ -187,6 +232,14 @@ namespace Scp008
             if (_controller != null)
             {
                 _controller.HandlePlayerDeath(ev);
+            }
+        }
+
+        private void OnChangedRole(PlayerChangedRoleEventArgs ev)
+        {
+            if (_controller != null)
+            {
+                _controller.HandleChangedRole(ev);
             }
         }
     }

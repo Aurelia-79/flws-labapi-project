@@ -14,12 +14,14 @@ namespace SeeNoEvilLevelPlugin.Events
         private readonly PlayerStatsService playerStatsService;
         private readonly UiService uiService;
         private readonly SssHudSettingsService sssHudSettingsService;
+        private readonly SupportWaveBlockService supportWaveBlockService;
 
-        public PluginEventHandler(PlayerStatsService playerStatsService, UiService uiService, SssHudSettingsService sssHudSettingsService)
+        public PluginEventHandler(PlayerStatsService playerStatsService, UiService uiService, SssHudSettingsService sssHudSettingsService, SupportWaveBlockService supportWaveBlockService)
         {
             this.playerStatsService = playerStatsService;
             this.uiService = uiService;
             this.sssHudSettingsService = sssHudSettingsService;
+            this.supportWaveBlockService = supportWaveBlockService;
         }
 
         public void Register()
@@ -36,6 +38,8 @@ namespace SeeNoEvilLevelPlugin.Events
             ServerEvents.RoundEnding += OnRoundEnding;
             ServerEvents.RoundStarted += OnRoundStarted;
             ServerEvents.RoundEnded += OnRoundEnded;
+            ServerEvents.WaveTeamSelecting += OnWaveTeamSelecting;
+            ServerEvents.WaveRespawning += OnWaveRespawning;
             ServerEvents.Shutdown += OnShutdown;
         }
 
@@ -53,6 +57,8 @@ namespace SeeNoEvilLevelPlugin.Events
             ServerEvents.RoundEnding -= OnRoundEnding;
             ServerEvents.RoundStarted -= OnRoundStarted;
             ServerEvents.RoundEnded -= OnRoundEnded;
+            ServerEvents.WaveTeamSelecting -= OnWaveTeamSelecting;
+            ServerEvents.WaveRespawning -= OnWaveRespawning;
             ServerEvents.Shutdown -= OnShutdown;
         }
 
@@ -113,12 +119,14 @@ namespace SeeNoEvilLevelPlugin.Events
 
         private void OnWaitingForPlayers()
         {
+            supportWaveBlockService.ResetRoundState();
             playerStatsService.HandleWaitingForPlayers(DateTime.UtcNow);
             uiService.RefreshPlayers(Player.ReadyList);
         }
 
         private void OnRoundStarted()
         {
+            supportWaveBlockService.ResetRoundState();
             playerStatsService.HandleRoundStarted(Player.ReadyList, DateTime.UtcNow);
             uiService.RefreshPlayers(Player.ReadyList);
         }
@@ -132,9 +140,20 @@ namespace SeeNoEvilLevelPlugin.Events
 
         private void OnRoundEnded(RoundEndedEventArgs ev)
         {
+            supportWaveBlockService.ResetRoundState();
             IReadOnlyDictionary<string, int> summaries = playerStatsService.HandleRoundEnded(DateTime.UtcNow);
             uiService.ShowRoundEndSummaries(Player.ReadyList, summaries);
             uiService.RefreshPlayers(Player.ReadyList);
+        }
+
+        private void OnWaveTeamSelecting(WaveTeamSelectingEventArgs ev)
+        {
+            supportWaveBlockService.HandleWaveTeamSelecting(ev);
+        }
+
+        private void OnWaveRespawning(WaveRespawningEventArgs ev)
+        {
+            supportWaveBlockService.HandleWaveRespawning(ev);
         }
 
         private void OnShutdown()

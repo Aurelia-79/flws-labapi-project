@@ -35,6 +35,10 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="AudioApi">
+      <HintPath>Dependencies\AudioApi.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>Dependencies\Assembly-CSharp.dll</HintPath>
       <Private>False</Private>
@@ -76,6 +80,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Commands\Scp008Command.cs" />
     <Compile Include="Plugin.cs" />
     <Compile Include="Scp008Config.cs" />
     <Compile Include="Scp008Controller.cs" />

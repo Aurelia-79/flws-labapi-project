@@ -1,12 +1,17 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 
 namespace TextChatMeow.Commands
 {
-    public static  class CommandUtilities
+    public static class CommandUtilities
     {
         public static string ClearTags(string str)
         {
-            return Regex.Replace(str, @"<[^>]*>", string.Empty, RegexOptions.IgnoreCase|RegexOptions.Compiled);
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                return string.Empty;
+            }
+
+            return Regex.Replace(str, @"<[^>]*>", string.Empty, RegexOptions.IgnoreCase | RegexOptions.Compiled);
         }
     }
 }

@@ -1,36 +1,53 @@
-﻿using CommandSystem;
 using System;
-using System.Linq;
-using Exiled.API.Features;
+using CommandSystem;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Model;
 
 namespace TextChatMeow.Commands
 {
     [CommandHandler(typeof(ClientCommandHandler))]
-    public class TeamChat : ICommand
+    public sealed class TeamChat : ICommand
     {
         public string Command => "TeamChat";
 
-        public string[] Aliases => new[] { "tc" };
+        public string[] Aliases => new[] { "c" };
 
-        public string Description => Plugin.Instance.Translation.TeamChatDescription;
+        public string Description => Plugin.Instance != null
+            ? Plugin.Instance.Translation.TeamChatDescription
+            : "Send a chat message to teammate";
 
         public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
         {
-            var player = Player.Get(sender);
+            Player player = sender != null ? Player.Get(sender) : null;
+            DebugLogger.Info("TeamChat Execute called. Sender=" + DescribePlayer(player) + ", ArgsCount=" + arguments.Count + ".");
 
             if (!CheckPermission(player, out response))
+            {
+                DebugLogger.Info("TeamChat permission denied. Sender=" + DescribePlayer(player) + ", Response='" + response + "'.");
                 return false;
+            }
 
-            var message = string.Join(" ", arguments.ToArray());
+            string message = string.Join(" ", arguments);
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                response = "Message cannot be empty.";
+                DebugLogger.Info("TeamChat rejected empty message. Sender=" + DescribePlayer(player) + ".");
+                return false;
+            }
+
             SendMessage(message, player);
-
             response = Plugin.Instance.Translation.ResponseWhenSend.Replace("{Message}", message);
+            DebugLogger.Info("TeamChat accepted. Sender=" + DescribePlayer(player) + ", Message='" + message + "'.");
             return true;
         }
 
         public bool CheckPermission(Player player, out string response)
         {
+            if (player == null)
+            {
+                response = "This command can only be used by an in-game player.";
+                return false;
+            }
 
             if (!Plugin.Instance.Config.AllowTeamChat)
             {
@@ -50,10 +67,29 @@ namespace TextChatMeow.Commands
 
         public void SendMessage(string str, Player player)
         {
-            str = CommandUtilities.ClearTags(str);
-            var message = new TeamChatMessage(str, player);
+            if (player == null)
+            {
+                return;
+            }
 
-            MessagesList.AddMessage(message);
+            string text = CommandUtilities.ClearTags(str);
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            MessagesList.AddMessage(new TeamChatMessage(text, player));
+            DebugLogger.Info("TeamChat message queued. Sender=" + DescribePlayer(player) + ", SanitizedText='" + text + "'.");
+        }
+
+        private static string DescribePlayer(Player player)
+        {
+            if (player == null)
+            {
+                return "null";
+            }
+
+            return player.Nickname + " [" + player.PlayerId + ", " + player.Role + ", " + player.Team + "]";
         }
     }
 }

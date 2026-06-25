@@ -1,37 +1,38 @@
-﻿using Exiled.API.Features.Items;
 using System.Linq;
-using Exiled.API.Features;
+using LabApi.Features.Wrappers;
 using TextChatMeow.Enum;
 
 namespace TextChatMeow.Model
 {
-    internal class RadioChatMessage : AbstractChatMessage
+    internal sealed class RadioChatMessage : AbstractChatMessage
     {
         public override ChatMessageType Type => ChatMessageType.RadioChat;
 
-        public override string Text { get; set; }
+        public override string Text { get; set; } = string.Empty;
 
         public RadioChatMessage(string message, Player sender)
         {
-            SenderNickname = sender.Nickname;
-            SenderRoleType = sender.Role.Type;
-            SenderRoleColor = sender.Role.Color;
+            if (sender == null)
+            {
+                return;
+            }
 
-            Text = message;
+            SenderNickname = sender.Nickname ?? string.Empty;
+            SenderRoleType = sender.Role;
+            SenderRoleColor = PlayerVisuals.ResolveRoleColor(sender);
+            Text = message ?? string.Empty;
         }
 
         public override bool IsVisible(Player receiver)
         {
             if (receiver == null)
+            {
                 return false;
+            }
 
-            if (!receiver.HasItem(ItemType.Radio))
-                return false;
-
-            if (((Radio)receiver.Items.First(x => x.Type == ItemType.Radio)).BatteryLevel <= 0)
-                return false;
-
-            return true;
+            return receiver.Items
+                .OfType<RadioItem>()
+                .Any(radio => radio != null && radio.BatteryPercent > 0f);
         }
     }
 }

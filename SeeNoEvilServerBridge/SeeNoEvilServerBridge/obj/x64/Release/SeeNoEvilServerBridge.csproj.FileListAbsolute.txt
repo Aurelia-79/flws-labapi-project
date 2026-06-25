@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.AssemblyInfoInputs.cache
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.AssemblyInfo.cs
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\bin\x64\Release\SeeNoEvilServerBridge.dll
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\bin\x64\Release\SeeNoEvilServerBridge.pdb
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.dll
+C:\Users\xiang\source\repos\SeeNoEvilServerBridge\SeeNoEvilServerBridge\obj\x64\Release\SeeNoEvilServerBridge.pdb

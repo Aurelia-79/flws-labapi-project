@@ -1,0 +1,9 @@
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\obj\x64\Release\QuickResponseTeam.csproj.AssemblyReference.cache
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\obj\x64\Release\QuickResponseTeam.csproj.CoreCompileInputs.cache
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\bin\x64\Release\QuickResponseTeam.dll
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\bin\x64\Release\QuickResponseTeam.pdb
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\bin\x64\Release\YamlDotNet.dll
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\bin\x64\Release\YamlDotNet.xml
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\obj\x64\Release\QuickRes.AAE184CE.Up2Date
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\obj\x64\Release\QuickResponseTeam.dll
+C:\Users\xiang\source\repos\QuickResponseTeam\QuickResponseTeam\obj\x64\Release\QuickResponseTeam.pdb

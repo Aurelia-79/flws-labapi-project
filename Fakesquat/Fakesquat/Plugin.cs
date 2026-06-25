@@ -37,7 +37,7 @@ namespace Fakesquat
 
         public override Version Version
         {
-            get { return new Version(1, 0, 12); }
+            get { return new Version(1, 0, 13); }
         }
 
         public override Version RequiredApiVersion

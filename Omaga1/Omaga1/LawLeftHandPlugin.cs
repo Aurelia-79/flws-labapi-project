@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.Arguments.ServerEvents;
@@ -38,7 +38,7 @@ namespace Omaga1
 
         public override Version Version
         {
-            get { return new Version(1, 0, 0); }
+            get { return new Version(1, 0, 2); }
         }
 
         public override Version RequiredApiVersion
@@ -91,7 +91,7 @@ namespace Omaga1
         {
             if (controller == null)
             {
-                response = "律法左手插件控制器未初始化。";
+                response = "律法左手插件控制器未初始化。";;
                 return false;
             }
 
@@ -102,7 +102,7 @@ namespace Omaga1
         {
             if (controller == null)
             {
-                response = "律法左手插件控制器未初始化。";
+                response = "律法左手插件控制器未初始化。";;
                 return false;
             }
 
@@ -113,7 +113,7 @@ namespace Omaga1
         {
             if (controller == null)
             {
-                response = "律法左手插件控制器未初始化。";
+                response = "律法左手插件控制器未初始化。";;
                 return false;
             }
 
@@ -124,11 +124,62 @@ namespace Omaga1
         {
             if (controller == null)
             {
-                response = "律法左手插件控制器未初始化。";
+                response = "律法左手插件控制器未初始化。";;
                 return false;
             }
 
             return controller.TryForceAction(arguments, senderPlayer, out response);
+        }
+
+        public bool IsO4Commander(Player player)
+        {
+            return controller != null && controller.IsO4Commander(player);
+        }
+
+        public string GetO4CommanderUserId()
+        {
+            return controller != null ? controller.GetO4CommanderUserId() : string.Empty;
+        }
+
+        /// <summary>
+        /// 获取 O4 指挥官随身携带的证据文件 Radio 的 item serial。
+        /// </summary>
+        public ushort GetO4EvidenceRadioSerial()
+        {
+            return controller != null ? controller.GetO4EvidenceRadioSerial() : (ushort)0;
+        }
+
+        /// <summary>
+        /// 将一个已存在的拾取物（Radio）注册为证据，捡起时自动显示 HSM 文本。
+        /// </summary>
+        public void RegisterEvidencePickup(ushort pickupSerial, string evidenceText)
+        {
+            if (controller != null)
+            {
+                controller.RegisterEvidencePickup(pickupSerial, evidenceText);
+            }
+        }
+
+        public void MarkO4FileAvailable(string reason)
+        {
+            if (controller != null)
+            {
+                controller.MarkO4FileAvailable(reason);
+            }
+        }
+
+        /// <summary>
+        /// 生成一个携带 O4 证据文本的 Radio 对讲机，返回拾取物 serial。
+        /// </summary>
+        public ushort SpawnO4EvidenceRadio(Vector3 position, string evidenceText)
+        {
+            if (controller == null)
+            {
+                LabLogger.Warn("LawLeftHand: SpawnO4EvidenceRadio called but controller is not initialized.");
+                return 0;
+            }
+
+            return controller.SpawnO4EvidenceRadio(position, evidenceText);
         }
 
         private void CreateController()
@@ -166,9 +217,7 @@ namespace Omaga1
             ServerEvents.RoundStarted += OnRoundStarted;
             ServerEvents.RoundEnded += OnRoundEnded;
             ServerEvents.RoundRestarted += OnRoundRestarted;
-            ServerEvents.WaveRespawning += OnWaveRespawning;
-            ServerEvents.WaveRespawned += OnWaveRespawned;
-
+            ServerEvents.CassieAnnouncing += OnCassieAnnouncing;
             PlayerEvents.Left += OnPlayerLeft;
             PlayerEvents.Death += OnPlayerDeath;
             PlayerEvents.ChangingRole += OnPlayerChangingRole;
@@ -186,9 +235,7 @@ namespace Omaga1
             ServerEvents.RoundStarted -= OnRoundStarted;
             ServerEvents.RoundEnded -= OnRoundEnded;
             ServerEvents.RoundRestarted -= OnRoundRestarted;
-            ServerEvents.WaveRespawning -= OnWaveRespawning;
-            ServerEvents.WaveRespawned -= OnWaveRespawned;
-
+            ServerEvents.CassieAnnouncing -= OnCassieAnnouncing;
             PlayerEvents.Left -= OnPlayerLeft;
             PlayerEvents.Death -= OnPlayerDeath;
             PlayerEvents.ChangingRole -= OnPlayerChangingRole;
@@ -232,19 +279,11 @@ namespace Omaga1
             }
         }
 
-        private void OnWaveRespawning(WaveRespawningEventArgs ev)
+        private void OnCassieAnnouncing(CassieAnnouncingEventArgs ev)
         {
             if (controller != null)
             {
-                controller.HandleWaveRespawning(ev);
-            }
-        }
-
-        private void OnWaveRespawned(WaveRespawnedEventArgs ev)
-        {
-            if (controller != null)
-            {
-                controller.HandleWaveRespawned(ev);
+                controller.HandleCassieAnnouncing(ev);
             }
         }
 
@@ -321,3 +360,4 @@ namespace Omaga1
         }
     }
 }
+

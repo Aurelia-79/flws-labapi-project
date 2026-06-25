@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "scpsl-source-repos": {
+      "name": "SCP:SL 源码仓库",
+      "description": "提供 LabAPI、HintServiceMeow、AudioApi、AudioPlayerApi、Deathmatch 等 SCP:SL 源码仓库的查阅、搜索、编辑和 Git 操作",
+      "transport": "stdio",
+      "command": "python",
+      "args": ["C:\\Users\\xiang\\source\\repos\\scpsl-mcp-server\\server.py"]
+    }
+  }
+}

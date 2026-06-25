@@ -1,41 +1,57 @@
-﻿using Exiled.API.Features;
+using LabApi.Features.Wrappers;
+using PlayerRoles;
 using TextChatMeow.Enum;
 
 namespace TextChatMeow.Model
 {
-    internal class PublicChatMessage : AbstractChatMessage
+    internal sealed class PublicChatMessage : AbstractChatMessage
     {
+        private readonly bool sendFromDead;
+        private readonly bool sendFromScp;
+
         public override ChatMessageType Type => ChatMessageType.PublicChat;
 
-        private readonly bool _sendFromDead;
-        private readonly bool _sendFromSCP;
-
-        public override string Text { get; set; }
+        public override string Text { get; set; } = string.Empty;
 
         public PublicChatMessage(string message, Player sender)
         {
-            _sendFromDead = sender.IsDead;
-            _sendFromSCP = sender.IsScp;
+            if (sender == null)
+            {
+                return;
+            }
 
-            SenderNickname = sender.Nickname;
-            SenderRoleType = sender.Role.Type;
-            SenderRoleColor = sender.Role.Color;
+            sendFromDead = !sender.IsAlive;
+            sendFromScp = sender.Team == Team.SCPs;
 
-            this.Text = message;
+            SenderNickname = sender.Nickname ?? string.Empty;
+            SenderRoleType = sender.Role;
+            SenderRoleColor = PlayerVisuals.ResolveRoleColor(sender);
+            Text = message ?? string.Empty;
         }
 
         public override bool IsVisible(Player receiver)
         {
             if (receiver == null)
+            {
                 return false;
+            }
 
-            if (_sendFromDead != receiver.IsDead && !Plugin.Instance.Config.AllowSpectatorsChat)
+            if (sendFromDead != !receiver.IsAlive && !ResolveConfig().AllowSpectatorsChat)
+            {
                 return false;
+            }
 
-            if (_sendFromSCP != receiver.IsScp && !Plugin.Instance.Config.AllowScpAndHumanChat)
+            if (sendFromScp != (receiver.Team == Team.SCPs) && !ResolveConfig().AllowScpAndHumanChat)
+            {
                 return false;
+            }
 
             return true;
+        }
+
+        private static Config ResolveConfig()
+        {
+            return Plugin.Instance != null ? Plugin.Instance.Config : new Config();
         }
     }
 }

@@ -26,7 +26,5 @@ namespace Omaga1
         public SpecialTeamKind Team { get; private set; }
 
         public SpecialMemberRank Rank { get; private set; }
-
-        public bool CommanderSkillUsed { get; set; }
     }
 }

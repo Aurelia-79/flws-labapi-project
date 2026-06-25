@@ -18,7 +18,7 @@ namespace HammerDawnSec.Roles
         protected override void RoleAdded(Player player)
             {
             base.RoleAdded(player);
-            Config config = HammerDawn.__Instance != null ? HammerDawn.__Instance.Config : new Config();
+            Config config = HammerDownPlugin.Instance != null ? HammerDownPlugin.Instance.Config : new Config();
             player.MaxHealth = Math.Max(player.MaxHealth, config.HammerSoldierMaxHealth);
             player.Health = player.MaxHealth;
             player.AddItem(ItemType.GrenadeHE);

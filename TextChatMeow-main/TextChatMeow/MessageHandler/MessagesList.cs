@@ -1,45 +1,103 @@
-﻿using Exiled.API.Features;
-using Exiled.Events.EventArgs.Server;
-using MEC;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.Linq;
+using LabApi.Features.Console;
+using LabApi.Features.Wrappers;
+using MEC;
 using TextChatMeow.Model;
 
 namespace TextChatMeow
 {
-    /// <summary>
-    /// Contain all the messages that sent by the player
-    /// Remove the message after time out
-    /// </summary>
     internal static class MessagesList
     {
-        private static readonly CoroutineHandle CountdownCoroutine = Timing.RunCoroutine(MessageListCoroutineMethod());
+        private static readonly object SyncRoot = new object();
+        private static readonly LinkedList<AbstractChatMessage> MessageList = new LinkedList<AbstractChatMessage>();
 
-        public static readonly LinkedList<AbstractChatMessage> MessageList = new LinkedList<AbstractChatMessage>();
+        private static CoroutineHandle countdownCoroutine;
 
-        private static readonly TimeSpan TimeOut = TimeSpan.FromSeconds(Plugin.Instance.Config.MessagesDisappearTime);
-
-        public static void AddMessage(AbstractChatMessage ms)
+        public static void Initialize()
         {
-            MessageList.AddFirst(ms);
-
-            LogWriterMeow.Logger.Info(ms.ToString(), "TextChatMeow");
+            Shutdown();
+            countdownCoroutine = Timing.RunCoroutine(MessageListCoroutineMethod());
+            DebugLogger.Info("MessagesList initialized. Expiration coroutine started=" + countdownCoroutine.IsRunning + ".");
         }
 
-        public static void RemoveMessage(AbstractChatMessage ms)
+        public static void Shutdown()
         {
-            MessageList.Remove(ms);
+            if (countdownCoroutine.IsRunning)
+            {
+                Timing.KillCoroutines(countdownCoroutine);
+                DebugLogger.Info("MessagesList expiration coroutine killed.");
+            }
+
+            countdownCoroutine = default;
+            ClearMessageList();
+            DebugLogger.Info("MessagesList shutdown completed.");
         }
 
-        public static void ClearMessageList(RoundEndedEventArgs ev)
+        public static void AddMessage(AbstractChatMessage message)
         {
-            MessageList.Clear();
+            if (message == null)
+            {
+                return;
+            }
+
+            lock (SyncRoot)
+            {
+                MessageList.AddFirst(message);
+
+                int maxCacheCount = Math.Max(50, ResolveConfig().VisibleMessageSlots * 10);
+                while (MessageList.Count > maxCacheCount)
+                {
+                    MessageList.RemoveLast();
+                }
+
+                DebugLogger.Info("Message added. Type=" + message.Type + ", Sender=" + message.SenderNickname + ", CacheCount=" + MessageList.Count + ", Text='" + message.Text + "'.");
+            }
+
+            Logger.Info(message.ToString());
+        }
+
+        public static void RemoveMessage(AbstractChatMessage message)
+        {
+            if (message == null)
+            {
+                return;
+            }
+
+            lock (SyncRoot)
+            {
+                MessageList.Remove(message);
+                DebugLogger.Info("Message removed manually. CacheCount=" + MessageList.Count + ".");
+            }
+        }
+
+        public static IReadOnlyList<AbstractChatMessage> GetVisibleMessages(Player receiver, int maxCount)
+        {
+            if (receiver == null || maxCount <= 0)
+            {
+                return Array.Empty<AbstractChatMessage>();
+            }
+
+            lock (SyncRoot)
+            {
+                AbstractChatMessage[] visible = MessageList
+                    .Where(message => message != null && message.IsVisible(receiver))
+                    .Take(maxCount)
+                    .ToArray();
+                DebugLogger.Verbose("Visible message query. Receiver=" + DescribePlayer(receiver) + ", RequestedMax=" + maxCount + ", VisibleCount=" + visible.Length + ", CacheCount=" + MessageList.Count + ".");
+                return visible;
+            }
         }
 
         public static void ClearMessageList()
         {
-            MessageList.Clear();
+            lock (SyncRoot)
+            {
+                int removed = MessageList.Count;
+                MessageList.Clear();
+                DebugLogger.Info("Message list cleared. RemovedCount=" + removed + ".");
+            }
         }
 
         private static IEnumerator<float> MessageListCoroutineMethod()
@@ -48,21 +106,60 @@ namespace TextChatMeow
             {
                 try
                 {
-                    //Clear time out messages
-                    if (Plugin.Instance.Config.MessagesDisappears)
-                    {
-                        if(DateTime.Now - MessageList?.Last?.Value?.TimeSent >= TimeOut)
-                            MessageList?.RemoveLast();
-                    }
+                    CleanupExpiredMessages();
                 }
-                catch (Exception e)
+                catch (Exception ex)
                 {
-                    Log.Error("Error occured in MessageListCoroutineMethod");
-                    Log.Error(e);
+                    Logger.Error("TextChatMeow failed while cleaning expired chat messages.");
+                    Logger.Error(ex);
                 }
 
-                yield return Timing.WaitForOneFrame;
+                yield return Timing.WaitForSeconds(0.5f);
             }
+        }
+
+        private static void CleanupExpiredMessages()
+        {
+            Config config = ResolveConfig();
+            if (!config.MessagesDisappears)
+            {
+                return;
+            }
+
+            TimeSpan timeout = TimeSpan.FromSeconds(Math.Max(0, config.MessagesDisappearTime));
+            DateTime expireBefore = DateTime.UtcNow - timeout;
+
+            lock (SyncRoot)
+            {
+                int removed = 0;
+                while (MessageList.Last != null &&
+                       MessageList.Last.Value != null &&
+                       MessageList.Last.Value.TimeSent <= expireBefore)
+                {
+                    MessageList.RemoveLast();
+                    removed++;
+                }
+
+                if (removed > 0)
+                {
+                    DebugLogger.Info("Expired messages cleaned. RemovedCount=" + removed + ", CacheCount=" + MessageList.Count + ", TimeoutSeconds=" + timeout.TotalSeconds + ".");
+                }
+            }
+        }
+
+        private static Config ResolveConfig()
+        {
+            return Plugin.Instance != null ? Plugin.Instance.Config : new Config();
+        }
+
+        private static string DescribePlayer(Player player)
+        {
+            if (player == null)
+            {
+                return "null";
+            }
+
+            return player.Nickname + " [" + player.PlayerId + ", " + player.Role + ", " + player.Team + "]";
         }
     }
 }

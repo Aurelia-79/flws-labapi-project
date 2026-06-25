@@ -1,37 +1,34 @@
-﻿using PlayerRoles;
-using Exiled.API.Features;
+using LabApi.Features.Wrappers;
+using PlayerRoles;
 using TextChatMeow.Enum;
 
 namespace TextChatMeow.Model
 {
-    internal class TeamChatMessage : AbstractChatMessage
+    internal sealed class TeamChatMessage : AbstractChatMessage
     {
-        public override ChatMessageType Type =>  ChatMessageType.TeamChat;
+        private readonly Team senderTeam = Team.Dead;
 
-        private readonly Team _senderTeam;
+        public override ChatMessageType Type => ChatMessageType.TeamChat;
 
-        public override string Text { get; set; }
+        public override string Text { get; set; } = string.Empty;
 
         public TeamChatMessage(string message, Player sender)
         {
-            _senderTeam = sender.Role.Team;
+            if (sender == null)
+            {
+                return;
+            }
 
-            SenderNickname = sender.Nickname;
-            SenderRoleType = sender.Role.Type;
-            SenderRoleColor = sender.Role.Color;
-
-            Text = message;
+            senderTeam = sender.Team;
+            SenderNickname = sender.Nickname ?? string.Empty;
+            SenderRoleType = sender.Role;
+            SenderRoleColor = PlayerVisuals.ResolveRoleColor(sender);
+            Text = message ?? string.Empty;
         }
 
         public override bool IsVisible(Player receiver)
         {
-            if (receiver == null)
-                return false;
-
-            if (receiver.Role.Team == _senderTeam)
-                return true;
-
-            return false;
+            return receiver != null && receiver.Team == senderTeam;
         }
     }
 }

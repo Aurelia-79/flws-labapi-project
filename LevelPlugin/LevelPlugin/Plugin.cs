@@ -23,7 +23,7 @@ namespace SeeNoEvilLevelPlugin
 
         public override string Author { get; } = "OpenAI";
 
-        public override Version Version { get; } = new Version(1, 0, 10, 0);
+        public override Version Version { get; } = new Version(1, 0, 14, 0);
 
         public override Version RequiredApiVersion { get; } = new Version(LabApiProperties.CompiledVersion);
 
@@ -34,6 +34,10 @@ namespace SeeNoEvilLevelPlugin
         public PlayerStatsService? PlayerStatsService { get; private set; }
 
         public UiService? UiService { get; private set; }
+
+        public CdkService? CdkService { get; private set; }
+
+        public SupportWaveBlockService? SupportWaveBlockService { get; private set; }
 
         public SssHudSettingsService? SssHudSettingsService { get; private set; }
 
@@ -51,12 +55,20 @@ namespace SeeNoEvilLevelPlugin
             StatsStore = new JsonPlayerStatsStore(databasePath);
             StatsStore.Initialize();
 
+            string cdkDatabaseFileName = string.IsNullOrWhiteSpace(config.CdkDatabaseFileName)
+                ? "cdk_store.json"
+                : config.CdkDatabaseFileName;
+            string cdkDatabasePath = Path.Combine(this.GetConfigDirectory().FullName, cdkDatabaseFileName);
+            CdkService = new CdkService(cdkDatabasePath, config);
+            CdkService.Initialize();
+
             PlayerStatsService = new PlayerStatsService(StatsStore, config);
             UiService = new UiService(this, PlayerStatsService, config);
-            SssHudSettingsService = new SssHudSettingsService(config, UiService);
+            SupportWaveBlockService = new SupportWaveBlockService(config);
+            SssHudSettingsService = new SssHudSettingsService(config, UiService, CdkService);
             SssHudSettingsService.Enable();
 
-            eventHandler = new PluginEventHandler(PlayerStatsService, UiService, SssHudSettingsService);
+            eventHandler = new PluginEventHandler(PlayerStatsService, UiService, SssHudSettingsService, SupportWaveBlockService);
             eventHandler.Register();
 
             DateTime now = DateTime.UtcNow;
@@ -95,9 +107,12 @@ namespace SeeNoEvilLevelPlugin
             SssHudSettingsService?.Disable();
 
             StatsStore?.Dispose();
+            CdkService?.Dispose();
             StatsStore = null;
+            CdkService = null;
             PlayerStatsService = null;
             UiService = null;
+            SupportWaveBlockService = null;
             SssHudSettingsService = null;
             Instance = null;
 

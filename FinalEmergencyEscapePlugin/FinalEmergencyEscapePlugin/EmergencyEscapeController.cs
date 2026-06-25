@@ -19,11 +19,13 @@ namespace FinalEmergencyEscapePlugin
         private const string DefaultLightColorHex = "#F0C545";
         private const string AudioPlayerName = "FinalEmergencyEscapePlugin.AudioPlayer";
         private const string AudioClipName = "FinalEmergencyEscapePlugin.AudioClip";
-        private const float BroadcastUpdateIntervalSeconds = 1f;
-        private const ushort BroadcastDurationSeconds = 2;
+        private const string EmergencyStartedChatMessage = "\u7D27\u6025\u64A4\u79BB\u5DF2\u5F00\u59CB\uFF0C\u8BF7\u7ACB\u5373\u524D\u5F80\u64A4\u79BB\u70B9\u64A4\u79BB\uFF01";
+        private const string OneMinuteRemainingChatMessage = "\u7D27\u6025\u64A4\u79BB\u65F6\u95F4\u5269\u4F591\u5206\u949F\uFF01";
+        private const string ThirtySecondsRemainingChatMessage = "\u7D27\u6025\u64A4\u79BB\u65F6\u95F4\u5269\u4F5930\u79D2\uFF01";
 
         private readonly HashSet<int> _customEscapedPlayers = new HashSet<int>();
         private readonly HashSet<int> _filmmakerEligiblePlayers = new HashSet<int>();
+        private readonly Dictionary<string, CustomEvacuationZoneEntry> _customEvacuationZones = new Dictionary<string, CustomEvacuationZoneEntry>(StringComparer.OrdinalIgnoreCase);
 
         public static readonly RoleTypeId PostEscapeRole = RoleTypeId.Spectator;
 
@@ -32,11 +34,12 @@ namespace FinalEmergencyEscapePlugin
         private bool _isEmergencyEscapeActive;
         private bool _hasEmergencyEscapeStartedThisRound;
         private bool _purgeExecuted;
+        private bool _oneMinuteChatMessageSent;
+        private bool _thirtySecondsChatMessageSent;
         private bool _storedPreviousRoundLockState;
         private bool _previousRoundLockState;
         private double _emergencyStartedAtSeconds;
         private float _nextEscapeCheckAt;
-        private float _nextBroadcastUpdateAt;
         private int? _forcedAudioCandidateIndex;
         private string _loadedAudioPath;
 
@@ -138,28 +141,23 @@ namespace FinalEmergencyEscapePlugin
 
         public void ResetRoundState()
         {
-            bool hadEmergencyEscape = _isEmergencyEscapeActive || _nextBroadcastUpdateAt > 0f;
-
             _isMonitoringRound = false;
             _isEmergencyEscapeActive = false;
             _hasEmergencyEscapeStartedThisRound = false;
             _purgeExecuted = false;
+            _oneMinuteChatMessageSent = false;
+            _thirtySecondsChatMessageSent = false;
             _emergencyStartedAtSeconds = 0d;
             _nextEscapeCheckAt = 0f;
-            _nextBroadcastUpdateAt = 0f;
             _forcedAudioCandidateIndex = null;
 
             _customEscapedPlayers.Clear();
             _filmmakerEligiblePlayers.Clear();
+            _customEvacuationZones.Clear();
 
             StopAudioLoop();
             Map.ResetColorOfLights();
             RestoreRoundLock();
-
-            if (hadEmergencyEscape)
-            {
-                StopEmergencyBroadcast();
-            }
         }
 
         public bool TrySetForcedAudioForRound(int oneBasedIndex, bool applyImmediately, out string message)
@@ -354,7 +352,7 @@ namespace FinalEmergencyEscapePlugin
 
             HandleCustomEscapes(config);
             EnsureRoundLockedWhileEmergencyActive();
-            UpdateEmergencyBroadcast(config, elapsedSeconds);
+            UpdateTextChatCountdownMessages(config, elapsedSeconds);
 
             if (!_purgeExecuted && elapsedSeconds - _emergencyStartedAtSeconds >= Math.Max(0, config.PurgeDelaySeconds))
             {
@@ -372,6 +370,38 @@ namespace FinalEmergencyEscapePlugin
             _hasEmergencyEscapeStartedThisRound = true;
             _isEmergencyEscapeActive = true;
             _purgeExecuted = false;
+            _oneMinuteChatMessageSent = false;
+            _thirtySecondsChatMessageSent = false;
+            _emergencyStartedAtSeconds = elapsedSeconds;
+            _nextEscapeCheckAt = 0f;
+
+            RegisterCurrentSpectatorsAsFilmmakerEligible();
+            StoreAndLockRound();
+            ApplyFacilityLightColor(config.LightColorHex);
+            PlayCassie(config);
+            TextChatBridge.SendToAll(EmergencyStartedChatMessage);
+            StartAudioLoop(config);
+            UpdateTextChatCountdownMessages(config, elapsedSeconds);
+
+            LabLogger.Info(string.Format(
+                "Emergency escape activated at round time {0:F1}s. Purge scheduled after {1}s.",
+                elapsedSeconds,
+                Math.Max(0, config.PurgeDelaySeconds)));
+        }
+
+#if false
+        private void ActivateEmergencyEscapeLegacy(EmergencyEscapeConfig config, double elapsedSeconds)
+        {
+            if (_isEmergencyEscapeActive)
+            {
+                return;
+            }
+
+            _hasEmergencyEscapeStartedThisRound = true;
+            _isEmergencyEscapeActive = true;
+            _purgeExecuted = false;
+            _oneMinuteChatMessageSent = false;
+            _thirtySecondsChatMessageSent = false;
             _emergencyStartedAtSeconds = elapsedSeconds;
             _nextEscapeCheckAt = 0f;
             _nextBroadcastUpdateAt = 0f;
@@ -382,11 +412,49 @@ namespace FinalEmergencyEscapePlugin
             PlayCassie(config);
             StartAudioLoop(config);
             UpdateEmergencyBroadcast(config, elapsedSeconds, true);
+            TextChatBridge.SendToAll("紧急撤离已开始，请立即撤离！");
 
             LabLogger.Info(string.Format(
                 "Emergency escape activated at round time {0:F1}s. Purge scheduled after {1}s.",
                 elapsedSeconds,
                 Math.Max(0, config.PurgeDelaySeconds)));
+        }
+
+#endif
+        /// <summary>
+        /// 注册一个自定义撤离区，返回注册 ID。其他插件可以通过此 API 注册自己的撤离区。
+        /// </summary>
+        public string RegisterCustomEvacuationZone(string id, Bounds zone, System.Func<Player, bool> playerFilter, float requiredStandSeconds, string countdownText)
+        {
+            if (string.IsNullOrEmpty(id))
+            {
+                id = "custom_" + UnityEngine.Random.Range(1000, 9999);
+            }
+
+            _customEvacuationZones[id] = new CustomEvacuationZoneEntry
+            {
+                Id = id,
+                Zone = zone,
+                PlayerFilter = playerFilter,
+                RequiredStandSeconds = requiredStandSeconds,
+                CountdownText = countdownText,
+                StandingSince = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase),
+                LastCountdownSecond = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
+                EscapedPlayerIds = new HashSet<int>()
+            };
+
+            LabLogger.Info(string.Format("Custom evacuation zone registered: {0}", id));
+            return id;
+        }
+
+        /// <summary>
+        /// 取消注册自定义撤离区。
+        /// </summary>
+        public void UnregisterCustomEvacuationZone(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            _customEvacuationZones.Remove(id);
+            LabLogger.Info(string.Format("Custom evacuation zone unregistered: {0}", id));
         }
 
         private void HandleCustomEscapes(EmergencyEscapeConfig config)
@@ -424,10 +492,99 @@ namespace FinalEmergencyEscapePlugin
 
                 TryProcessCustomEscape(player, escapeZone);
             }
+
+            // 检查自定义撤离区（如 Alpha-1 撤离点等）
+            CheckCustomEvacuationZones();
         }
 
-        private void TryProcessCustomEscape(Player player, Bounds escapeZone)
+        private void CheckCustomEvacuationZones()
         {
+            if (_customEvacuationZones.Count == 0) return;
+
+            float now = Time.unscaledTime;
+
+            foreach (KeyValuePair<string, CustomEvacuationZoneEntry> kvp in _customEvacuationZones)
+            {
+                CustomEvacuationZoneEntry entry = kvp.Value;
+                List<string> seen = new List<string>();
+
+                foreach (Player player in Player.ReadyList)
+                {
+                    if (player == null || player.IsHost || player.IsDummy || !player.IsAlive)
+                        continue;
+                    if (entry.EscapedPlayerIds.Contains(player.PlayerId))
+                        continue;
+                    if (entry.PlayerFilter != null && !entry.PlayerFilter(player))
+                        continue;
+                    if (!entry.Zone.Contains(player.Position))
+                    {
+                        entry.StandingSince.Remove(player.UserId);
+                        entry.LastCountdownSecond.Remove(player.UserId);
+                        continue;
+                    }
+
+                    string userId = player.UserId;
+                    seen.Add(userId);
+
+                    float started;
+                    if (!entry.StandingSince.TryGetValue(userId, out started))
+                    {
+                        started = now;
+                        entry.StandingSince[userId] = started;
+                    }
+
+                    int remaining = Math.Max(0, Mathf.CeilToInt(entry.RequiredStandSeconds - (now - started)));
+                    int last;
+                    if (!entry.LastCountdownSecond.TryGetValue(userId, out last) || last != remaining)
+                    {
+                        entry.LastCountdownSecond[userId] = remaining;
+                        if (!string.IsNullOrEmpty(entry.CountdownText))
+                        {
+                            string hintText = string.Format(entry.CountdownText, remaining);
+                            SendCustomHint(player, hintText);
+                        }
+                    }
+
+                    if (remaining <= 0)
+                    {
+                        entry.EscapedPlayerIds.Add(player.PlayerId);
+                        entry.StandingSince.Remove(userId);
+                        entry.LastCountdownSecond.Remove(userId);
+                        TryProcessCustomEscape(player, entry.Zone);
+                    }
+                }
+
+                // 清理不在撤离区的玩家记录
+                foreach (string userId in entry.StandingSince.Keys.ToList())
+                {
+                    if (!seen.Contains(userId))
+                    {
+                        entry.StandingSince.Remove(userId);
+                        entry.LastCountdownSecond.Remove(userId);
+                    }
+                }
+            }
+        }
+
+        private static void SendCustomHint(Player player, string text)
+        {
+            if (player == null || string.IsNullOrEmpty(text)) return;
+            try
+            {
+                player.SendHint(text, 1.5f);
+            }
+            catch
+            {
+            }
+        }
+
+        public bool TryProcessCustomEscape(Player player, Bounds escapeZone)
+        {
+            if (player == null)
+            {
+                return false;
+            }
+
             RoleTypeId oldRole = player.Role;
             RoleTypeId newRole = PostEscapeRole;
             EscapeScenarioType escapeScenario = GetEscapeScenario(oldRole);
@@ -442,7 +599,7 @@ namespace FinalEmergencyEscapePlugin
             PlayerEvents.OnEscaping(escapingEvent);
             if (!escapingEvent.IsAllowed)
             {
-                return;
+                return false;
             }
 
             EscapingObjectiveEventArgs objectiveEscapingEvent = new EscapingObjectiveEventArgs(
@@ -457,7 +614,7 @@ namespace FinalEmergencyEscapePlugin
             ObjectiveEvents.OnEscapingCompleting(objectiveEscapingEvent);
             if (!objectiveEscapingEvent.IsAllowed)
             {
-                return;
+                return false;
             }
 
             _customEscapedPlayers.Add(player.PlayerId);
@@ -489,6 +646,8 @@ namespace FinalEmergencyEscapePlugin
                 "Custom emergency escape processed for {0} from role {1}.",
                 player.LogName,
                 oldRole));
+
+            return true;
         }
 
         private void ExecutePurge(EmergencyEscapeConfig config)
@@ -515,7 +674,6 @@ namespace FinalEmergencyEscapePlugin
             _isMonitoringRound = false;
             _nextEscapeCheckAt = 0f;
             StopAudioLoop();
-            StopEmergencyBroadcast();
             UnlockRoundAfterEmergency();
 
             LabLogger.Info(string.Format(
@@ -536,32 +694,22 @@ namespace FinalEmergencyEscapePlugin
             Announcer.Message(ttsMessage, subtitles, config.PlayCassieBackground, 0f, 0f);
         }
 
-        private void UpdateEmergencyBroadcast(EmergencyEscapeConfig config, double elapsedSeconds, bool force = false)
+        private void UpdateTextChatCountdownMessages(EmergencyEscapeConfig config, double elapsedSeconds)
         {
-            if (!_isEmergencyEscapeActive)
+            double purgeDelaySeconds = Math.Max(0d, config.PurgeDelaySeconds);
+            double remainingSeconds = Math.Max(0d, purgeDelaySeconds - (elapsedSeconds - _emergencyStartedAtSeconds));
+
+            if (!_oneMinuteChatMessageSent && purgeDelaySeconds >= 60d && remainingSeconds <= 60d)
             {
-                return;
+                _oneMinuteChatMessageSent = true;
+                TextChatBridge.SendToAll(OneMinuteRemainingChatMessage);
             }
 
-            if (!force && Time.unscaledTime < _nextBroadcastUpdateAt)
+            if (!_thirtySecondsChatMessageSent && purgeDelaySeconds >= 30d && remainingSeconds <= 30d)
             {
-                return;
+                _thirtySecondsChatMessageSent = true;
+                TextChatBridge.SendToAll(ThirtySecondsRemainingChatMessage);
             }
-
-            _nextBroadcastUpdateAt = Time.unscaledTime + BroadcastUpdateIntervalSeconds;
-
-            int remainingSeconds = Math.Max(
-                0,
-                (int)Math.Ceiling(Math.Max(0d, config.PurgeDelaySeconds - (elapsedSeconds - _emergencyStartedAtSeconds))));
-
-            string message = BuildEmergencyBroadcastMessage(remainingSeconds);
-            Server.SendBroadcast(message, BroadcastDurationSeconds, shouldClearPrevious: true);
-        }
-
-        private void StopEmergencyBroadcast()
-        {
-            _nextBroadcastUpdateAt = 0f;
-            Server.ClearBroadcasts();
         }
 
         private string BuildEmergencyBroadcastMessageLegacy(int remainingSeconds)
@@ -878,6 +1026,18 @@ namespace FinalEmergencyEscapePlugin
             Round.IsLocked = false;
             _previousRoundLockState = false;
             _storedPreviousRoundLockState = false;
+        }
+
+        private sealed class CustomEvacuationZoneEntry
+        {
+            public string Id;
+            public Bounds Zone;
+            public Func<Player, bool> PlayerFilter;
+            public float RequiredStandSeconds;
+            public string CountdownText;
+            public Dictionary<string, float> StandingSince;
+            public Dictionary<string, int> LastCountdownSecond;
+            public HashSet<int> EscapedPlayerIds;
         }
 
         private sealed class AudioCandidate
